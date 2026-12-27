@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_ %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<h1>Relatórios semanais</h1>
+{% if pode_gerar %}<form method="post" action="/relatorios">{{ csrf_(csrf) }}<button>Gerar relatório agora</button></form>{% endif %}
+{% if itens %}<ul class="lista">{% for r in itens %}<li><a href="/relatorios/{{ r.id }}.pdf">Baixar o PDF de {{ r.referencia|br }}</a><br><span class="apoio">gerado em {{ r.criado_em|datahora }}</span></li>{% endfor %}</ul>{% else %}<p class="vazio">Nenhum relatório gerado ainda.</p>{% endif %}
+</div>
+{% endblock %}

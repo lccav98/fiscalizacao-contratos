@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, campo %}
+{% block titulo %}Administração{% endblock %}
+{% macro form_usuario(u, csrf) %}
+<form method="post" action="/admin/usuarios">{{ csrf_(csrf) }}<input type="hidden" name="id" value="{{ u.id or '' }}">{% set s = u.id or 'novo' %}<div class="grade">
+{{ campo('nome', 'Nome', u.nome or '', obrigatorio=true, id='n-%s'|format(s)) }}
+{{ campo('email', 'E-mail', u.email or '', 'email', true, id='e-%s'|format(s)) }}
+<div class="campo"><label for="p-{{ s }}">Perfil</label><select id="p-{{ s }}" name="perfil">{% for k, n in PERFIS.items() %}<option value="{{ k }}"{% if u.perfil == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+{{ campo('senha', 'Nova senha' if u.id else 'Senha', '', 'password', not u.id, 'Mínimo de 10 caracteres.' ~ (' Em branco mantém a atual.' if u.id else ''), id='s-%s'|format(s)) }}
+</div><label class="marcar"><input type="checkbox" name="ativo" value="1"{% if not u.id or u.ativo %} checked{% endif %}> Ativo</label><button>Salvar usuário</button></form>
+{% endmacro %}
+{% block conteudo %}
+<div class="coluna larga">
+<h1>Administração</h1>
+<section><h2>Usuários</h2>
+<details><summary>Novo usuário</summary>{{ form_usuario({}, csrf) }}</details>
+{% for u in usuarios %}<details><summary>{{ u.nome }} <span class="apoio">{{ PERFIS[u.perfil] }} · {{ u.email }}{% if not u.ativo %} · inativo{% endif %}</span></summary>{{ form_usuario(u, csrf) }}</details>{% endfor %}
+</section>
+<section id="parametros"><h2>Prazos e limites das regras</h2>
+<form method="post" action="/admin/parametros">{{ csrf_(csrf) }}
+{% for k, n in rotulos.items() %}<div class="campo parametro"><label for="{{ k }}">{{ n }}</label><input id="{{ k }}" name="{{ k }}" inputmode="numeric" value="{{ parametros[k] }}" required></div>{% endfor %}
+<button>Salvar parâmetros</button></form></section>
+</div>
+{% endblock %}

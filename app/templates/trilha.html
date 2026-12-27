@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Trilha{% endblock %}
+{% block conteudo %}
+<h1>Trilha de auditoria</h1>
+{% if integridade.integra %}<p>Cadeia íntegra: {{ integridade.total }} registros conferidos.</p>{% else %}<p class="mensagem erro" role="alert">Cadeia quebrada no registro {{ integridade.registro }}. Comunique o controle interno.</p>{% endif %}
+<form method="get" action="/trilha" class="busca">
+<div class="campo"><label for="contrato">Contrato</label><select id="contrato" name="contrato"><option value="">Todos</option>{% for c in contratos %}<option value="{{ c.id }}"{% if f.contrato == c.id|string %} selected{% endif %}>{{ c.numero }}/{{ c.ano }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="pessoa">Pessoa</label><select id="pessoa" name="pessoa"><option value="">Todas</option>{% for p in pessoas %}<option value="{{ p.id }}"{% if f.pessoa == p.id|string %} selected{% endif %}>{{ p.nome }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="acao">Ação</label><select id="acao" name="acao"><option value="">Todas</option>{% for a in acoes %}<option value="{{ a }}"{% if f.acao == a %} selected{% endif %}>{{ a|replace('_',' ')|capitalize }}</option>{% endfor %}</select></div>
+<button class="secundario">Filtrar</button></form>
+{% if linhas %}<table class="tabela"><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Contrato</th><th>Detalhe</th></tr></thead><tbody>
+{% for t in linhas %}<tr><td data-r="Quando">{{ t.em|datahora }}</td><td data-r="Quem">{{ t.nome or 'Sistema' }}</td><td data-r="Ação">{{ t.acao|replace('_',' ')|capitalize }}</td><td data-r="Contrato">{% if t.contrato_id %}<a href="/contratos/{{ t.contrato_id }}">{{ t.numero }}/{{ t.ano }}</a>{% else %}—{% endif %}</td>
+<td data-r="Detalhe">{% if t.antes or t.depois %}<details><summary>Ver</summary>{% if t.antes %}<p class="quebra"><strong>Antes:</strong> {{ t.antes|tojson }}</p>{% endif %}{% if t.depois %}<p class="quebra"><strong>Depois:</strong> {{ t.depois|tojson }}</p>{% endif %}</details>{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="vazio">Nenhum registro com esses filtros.</p>{% endif %}
+<p class="botoes">{% set q = '&contrato=' ~ (f.contrato|urlencode) ~ '&pessoa=' ~ (f.pessoa|urlencode) ~ '&acao=' ~ (f.acao|urlencode) %}
+{% if pagina > 1 %}<a class="botao secundario" href="/trilha?pagina={{ pagina - 1 }}{{ q }}">Mais recentes</a>{% endif %}<span>Página {{ pagina }}</span>{% if mais %}<a class="botao secundario" href="/trilha?pagina={{ pagina + 1 }}{{ q }}">Mais antigos</a>{% endif %}</p>
+{% endblock %}

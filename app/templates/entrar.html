@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, campo %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="estreito">
+<h1>Fiscalização de contratos</h1>
+<p class="apoio">Operação Acolhida · piloto</p>
+{% if erro %}<p class="mensagem erro" role="alert">{{ erro }}</p>{% endif %}
+<form method="post" action="/entrar">
+  {{ csrf_(csrf) }}
+  {{ campo('email', 'E-mail', email, 'email', true) }}
+  {{ campo('senha', 'Senha', '', 'password', true) }}
+  <button class="largo">Entrar</button>
+</form>
+{% if acessos %}
+<section>
+<h2>Acessos de demonstração</h2>
+<p>Senha de todos: <code>{{ senha_demo }}</code></p>
+<ul class="lista">{% for nome, email_, perfil in acessos %}<li><strong>{{ PERFIS.get(perfil, perfil) }}</strong><br>{{ nome }} · <code>{{ email_ }}</code></li>{% endfor %}</ul>
+</section>
+{% endif %}
+</div>
+{% endblock %}

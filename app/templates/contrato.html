@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, sit, campo %}
+{% block titulo %}Contrato {{ c.numero }}/{{ c.ano }}{% endblock %}
+{% block conteudo %}
+{% set base = '/contratos/%s'|format(c.id) %}
+<div class="cabeca">
+  <h1>Contrato {{ c.numero }}/{{ c.ano }} {% if c.status == 'encerrado' %}<span class="apoio">encerrado</span>{% else %}{{ sit(situacao) }}{% endif %}</h1>
+  <p>{{ c.objeto }}<br><span class="apoio">{{ c.contratada_nome }} · CNPJ {{ c.contratada_cnpj }}</span></p>
+  <div class="botoes">
+    <a class="botao secundario" href="{{ base }}/pacote.zip">Exportar pacote</a>
+    {% if 'cadastro' in perms or 'alerta' in perms %}<form method="post" action="{{ base }}/pncp">{{ csrf_(csrf) }}<button class="secundario">Conferir PNCP agora</button></form>{% endif %}
+    {% if 'cadastro' in perms %}<a class="botao secundario" href="{{ base }}/editar">Editar cadastro</a>{% endif %}
+    {% if 'ocorrencia' in perms and c.status == 'ativo' %}<a class="botao" href="/ocorrencias/nova?contrato={{ c.id }}">Registrar ocorrência</a>{% endif %}
+  </div>
+</div>
+<nav class="secoes" aria-label="Seções do contrato">
+{% for a, n in [('resumo','Resumo'),('alertas','Alertas'),('responsaveis','Responsáveis'),('garantias','Garantias e certidões'),('saldo','Saldo'),('aditivos','Aditivos'),('documentos','Documentos'),('ocorrencias','Ocorrências'),('rotina','Rotina'),('imr','IMR'),('minutas','Minutas'),('linha','Linha do tempo'),('decisao','Vigência'),('encerramento','Encerramento')] %}<a href="#{{ a }}">{{ n }}</a>{% endfor %}
+</nav>
+
+<section id="resumo"><h2>Resumo</h2>
+<dl class="dados">
+<div><dt>Tipo</dt><dd>{{ TIPOS_CONTRATO[c.tipo] }}{% if c.essencial %}, essencial{% endif %}</dd></div>
+<div><dt>Vigência</dt><dd>{{ c.vigencia_inicio|br }} a {{ c.vigencia_fim|br }}<br>{% if dias < 0 %}vencida há {{ -dias }} dias{% else %}faltam {{ dias }} dias{% endif %}</dd></div>
+<div><dt>Valor global</dt><dd>{{ c.valor_global|reais }}</dd></div>
+<div><dt>Valor mensal</dt><dd>{{ c.valor_mensal|reais }}</dd></div>
+<div><dt>Saldo cobre</dt><dd>{{ autonomia(c) }}</dd></div>
+<div><dt>Garantia até</dt><dd>{{ garantia_ate|br }}</dd></div>
+<div><dt>Processo SEI</dt><dd>{{ c.processo_sei or '—' }}</dd></div>
+<div><dt>Assinatura</dt><dd>{{ c.data_assinatura|br }}</dd></div>
+<div><dt>PNCP</dt><dd>{{ PNCP[c.pncp_situacao] }}{% if c.pncp_controle %}<br>{{ c.pncp_controle }}{% endif %}{% if c.pncp_verificado_em %}<br><span class="apoio">conferido em {{ c.pncp_verificado_em|datahora }}</span>{% endif %}</dd></div>
+</dl>
+</section>
+
+<section id="alertas"><h2>Alertas</h2>
+{% if alertas %}<table class="tabela"><thead><tr><th>Alerta</th><th>Situação</th><th>Prazo</th><th>Responsável</th></tr></thead><tbody>
+{% for a in alertas %}<tr><td data-r="Alerta"><a href="/alertas/{{ a.id }}">{{ a.titulo }}</a></td>
+<td data-r="Situação">{% if a.status == 'resolvido' %}Providência registrada{% elif a.condicao_cessou_em %}Falta registrar o que foi feito{% else %}<span class="sit {{ 'vermelho' if a.severidade == 'critico' else 'amarelo' }}">{{ 'Crítico' if a.severidade == 'critico' else 'Atenção' }}</span>{% endif %}</td>
+<td data-r="Prazo">{{ a.prazo|br }}</td><td data-r="Responsável">{{ a.responsavel or '—' }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum alerta neste contrato.</p>{% endif %}
+</section>
+
+<section id="responsaveis"><h2>Responsáveis e portarias</h2>
+{% if designacoes %}<table class="tabela"><thead><tr><th>Nome</th><th>Papel</th><th>Portaria</th><th>Período</th>{% if 'designar' in perms %}<th>Encerrar</th>{% endif %}</tr></thead><tbody>
+{% for d in designacoes %}<tr><td data-r="Nome">{{ d.nome }}</td><td data-r="Papel">{{ PAPEIS[d.papel] }}</td><td data-r="Portaria">{{ d.portaria }}</td><td data-r="Período">{{ d.inicio|br }} {% if d.fim %}a {{ d.fim|br }}{% else %}em diante{% endif %}</td>
+{% if 'designar' in perms %}<td data-r="Encerrar">{% if not d.fim %}<form method="post" action="{{ base }}/designacoes/{{ d.id }}/encerrar" class="linha">{{ csrf_(csrf) }}<label class="oculto" for="fim-{{ d.id }}">Último dia de {{ d.nome }}</label><input id="fim-{{ d.id }}" type="date" name="fim" value="{{ hoje }}" required><button class="secundario">Encerrar designação</button></form>{% endif %}</td>{% endif %}</tr>{% endfor %}
+</tbody></table>{% else %}<p>Ninguém designado.</p>{% endif %}
+{% if 'designar' in perms %}<details><summary>Designar pessoa</summary><form method="post" action="{{ base }}/designacoes">{{ csrf_(csrf) }}<div class="grade">
+<div class="campo"><label for="usuario_id">Pessoa</label><select id="usuario_id" name="usuario_id" required><option value="">Escolha</option>{% for u in usuarios %}<option value="{{ u.id }}">{{ u.nome }} ({{ PERFIS[u.perfil] }})</option>{% endfor %}</select></div>
+<div class="campo"><label for="papel">Papel</label><select id="papel" name="papel">{% for k, n in PAPEIS.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+{{ campo('portaria', 'Portaria', obrigatorio=true) }}
+{{ campo('inicio', 'Início', hoje, 'date', true) }}
+{{ campo('fim', 'Fim, se houver', '', 'date', id='fim-d') }}
+</div><button>Designar</button></form></details>{% endif %}
+</section>
+
+<section id="garantias"><h2>Garantias e certidões</h2>
+<h3>Garantias</h3>
+{% if c.garantias %}<table class="tabela"><thead><tr><th>Tipo</th><th class="num">Valor</th><th>Validade</th><th>Referência</th></tr></thead><tbody>
+{% for g in c.garantias %}<tr><td data-r="Tipo">{{ g.tipo }}</td><td data-r="Valor" class="num">{{ g.valor|reais }}</td><td data-r="Validade">{{ g.validade|br }}{% if g.validade < hoje %} <span class="vencido">vencida</span>{% endif %}</td><td data-r="Referência">{{ g.referencia or '—' }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhuma garantia registrada{% if c.garantia_exigida %}, mas o contrato exige{% endif %}.</p>{% endif %}
+{% if 'garantia_certidao' in perms %}<details><summary>Registrar garantia</summary><form method="post" action="{{ base }}/garantias">{{ csrf_(csrf) }}<div class="grade">
+{{ campo('tipo', 'Tipo', '', obrigatorio=true, id='g-tipo', ajuda='Seguro-garantia, caução, fiança') }}
+{{ campo('valor', 'Valor (R$)', obrigatorio=true, modo='decimal', id='g-valor') }}
+{{ campo('validade', 'Validade', '', 'date', true, id='g-validade') }}
+{{ campo('referencia', 'Referência (SEI)', id='g-ref') }}
+</div><button>Registrar garantia</button></form></details>{% endif %}
+<h3>Certidões</h3>
+{% if c.certidoes %}<table class="tabela"><thead><tr><th>Certidão</th><th>Validade</th><th>Referência</th></tr></thead><tbody>
+{% for x in c.certidoes %}<tr><td data-r="Certidão">{{ x.tipo }}</td><td data-r="Validade">{{ x.validade|br }}{% if x.validade and x.validade < hoje %} <span class="vencido">vencida</span>{% endif %}</td><td data-r="Referência">{{ x.referencia or '—' }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhuma certidão exigida no cadastro.</p>{% endif %}
+{% if 'garantia_certidao' in perms %}<details><summary>Registrar ou atualizar certidão</summary><form method="post" action="{{ base }}/certidoes">{{ csrf_(csrf) }}<div class="grade">
+{{ campo('tipo', 'Certidão', '', obrigatorio=true, id='c-tipo', ajuda='Use o mesmo nome para atualizar a validade.') }}
+{{ campo('validade', 'Validade', '', 'date', id='c-validade') }}
+{{ campo('referencia', 'Referência', id='c-ref') }}
+</div><button>Salvar certidão</button></form></details>{% endif %}
+</section>
+
+<section id="saldo"><h2>Saldo de empenho</h2>
+<p>{% if c.saldo_empenho is not none %}{{ c.saldo_empenho|reais }}{% if c.saldo_data %} em {{ c.saldo_data|br }}{% endif %}, cobre {{ autonomia(c) }}.{% else %}Saldo não informado.{% endif %}</p>
+{% if 'cadastro' in perms %}<form method="post" action="{{ base }}/saldo">{{ csrf_(csrf) }}<div class="grade">
+{{ campo('saldo_empenho', 'Saldo atual (R$)', c.saldo_empenho|campo, obrigatorio=true, modo='decimal') }}
+{{ campo('saldo_data', 'Data da consulta', hoje, 'date', true) }}
+</div><button>Atualizar saldo</button></form>{% endif %}
+</section>
+
+<section id="aditivos"><h2>Aditivos e apostilamentos</h2>
+{% if aditivos %}<table class="tabela"><thead><tr><th>Número</th><th>Tipo</th><th>Data</th><th>Descrição</th><th>Alterou</th></tr></thead><tbody>
+{% for a in aditivos %}<tr><td data-r="Número">{{ a.numero }}</td><td data-r="Tipo">{{ TIPOS_ADITIVO[a.tipo] }}</td><td data-r="Data">{{ a.data|br }}</td><td data-r="Descrição">{{ a.descricao }}</td>
+<td data-r="Alterou">{% if a.nova_vigencia_fim %}Vigência até {{ a.nova_vigencia_fim|br }}<br>{% endif %}{% if a.novo_valor_global is not none %}Global {{ a.novo_valor_global|reais }}<br>{% endif %}{% if a.novo_valor_mensal is not none %}Mensal {{ a.novo_valor_mensal|reais }}{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum aditivo registrado.</p>{% endif %}
+{% if 'cadastro' in perms %}<details><summary>Registrar aditivo já assinado</summary><form method="post" action="{{ base }}/aditivos">{{ csrf_(csrf) }}<div class="grade">
+<div class="campo"><label for="a-tipo">Tipo</label><select id="a-tipo" name="tipo">{% for k, n in TIPOS_ADITIVO.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></div>
+{{ campo('numero', 'Número', obrigatorio=true, id='a-numero') }}
+{{ campo('data', 'Data', '', 'date', true, id='a-data') }}
+{{ campo('nova_vigencia_fim', 'Novo fim da vigência', '', 'date') }}
+{{ campo('novo_valor_global', 'Novo valor global (R$)', modo='decimal') }}
+{{ campo('novo_valor_mensal', 'Novo valor mensal (R$)', modo='decimal') }}
+</div><div class="campo"><label for="a-desc">Descrição</label><textarea id="a-desc" name="descricao" rows="2" required></textarea></div><button>Registrar aditivo</button></form></details>{% endif %}
+</section>
+
+<section id="documentos"><h2>Documentos</h2>
+<p class="apoio">Só a referência: o original fica no sistema oficial.</p>
+{% if documentos %}<table class="tabela"><thead><tr><th>Tipo</th><th>Título</th><th>Referência</th></tr></thead><tbody>
+{% for d in documentos %}<tr><td data-r="Tipo">{{ d.tipo }}</td><td data-r="Título">{{ d.titulo }}</td><td data-r="Referência">{% if d.referencia.startswith('https://') %}<a href="{{ d.referencia }}" rel="noopener noreferrer">{{ d.referencia }}</a>{% else %}{{ d.referencia }}{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum documento referenciado.</p>{% endif %}
+{% if 'documento' in perms %}<details><summary>Adicionar referência</summary><form method="post" action="{{ base }}/documentos">{{ csrf_(csrf) }}<div class="grade">
+{{ campo('tipo', 'Tipo', '', obrigatorio=true, id='d-tipo', ajuda='Contrato, TR, IMR, portaria') }}
+{{ campo('titulo', 'Título', obrigatorio=true, id='d-titulo') }}
+{{ campo('referencia', 'Número SEI ou endereço', obrigatorio=true, id='d-ref') }}
+</div><button>Adicionar referência</button></form></details>{% endif %}
+</section>
+
+<section id="ocorrencias"><h2>Ocorrências</h2>
+{% if ocorrencias %}<table class="tabela"><thead><tr><th>Protocolo</th><th>Tipo e local</th><th>Data do fato</th><th>Gravidade</th><th>Situação</th></tr></thead><tbody>
+{% for o in ocorrencias %}<tr><td data-r="Protocolo"><a href="/ocorrencias/{{ o.id }}">{{ o.protocolo }}</a></td><td data-r="Tipo e local">{{ o.tipo }} · {{ o.local }}</td><td data-r="Data do fato">{{ o.ocorrida_em|datahora }}</td><td data-r="Gravidade">{{ GRAVIDADES[o.gravidade] }}</td><td data-r="Situação">{{ STATUS_OC[o.status] }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhuma ocorrência registrada.</p>{% endif %}
+</section>
+
+<section id="rotina"><h2>Rotina mensal</h2>
+{% if c.checklists %}<table class="tabela"><thead><tr><th>Mês</th><th>Itens respondidos</th><th>Situação</th></tr></thead><tbody>
+{% for k in c.checklists %}<tr><td data-r="Mês"><a href="/rotina/{{ k.id }}">{{ k.competencia|mes }}</a></td><td data-r="Itens respondidos">{{ k.respondidos }} de {{ k.total }}</td><td data-r="Situação">{{ 'Concluída' if k.concluido_em else 'Pendente' }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhuma rotina aberta.</p>{% endif %}
+{% if 'checklist' in perms and c.status == 'ativo' and mes not in c.checklists|map(attribute='competencia') %}<form method="post" action="{{ base }}/rotina">{{ csrf_(csrf) }}<button class="secundario">Começar rotina de {{ mes|mes }}</button></form>{% endif %}
+</section>
+
+<section id="imr"><h2>IMR e glosa</h2>
+<p><a class="botao secundario" href="{{ base }}/imr">Abrir o cálculo do IMR</a></p>
+</section>
+
+<section id="minutas"><h2>Minutas</h2>
+<p class="nota">Minuta. Responsabilidade não se automatiza: quem confere, atesta e assina é o agente designado. Assine no SEI.</p>
+{% if minutas %}<ul class="lista">{% for m in minutas %}<li><a href="/minutas/{{ m.id }}">{{ m.titulo }}</a><br><span class="apoio">{{ TIPOS_MINUTA[m.tipo] }} · atualizada em {{ m.atualizado_em|datahora }}</span></li>{% endfor %}</ul>{% else %}<p>Nenhuma minuta.</p>{% endif %}
+{% if 'minuta' in perms %}<form method="post" action="{{ base }}/minutas">{{ csrf_(csrf) }}<div class="grade">
+<div class="campo"><label for="m-tipo">Tipo de minuta</label><select id="m-tipo" name="tipo">{% for k, n in TIPOS_MINUTA.items() %}<option value="{{ k }}"{% if k == 'relatorio_mensal' %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="m-comp">Competência (relatório mensal)</label><input id="m-comp" type="month" name="competencia" value="{{ mes_anterior.strftime('%Y-%m') }}"></div>
+<div class="campo"><label for="m-oc">Ocorrência (notificação ou encaminhamento)</label><select id="m-oc" name="ocorrencia_id"><option value="">Nenhuma</option>{% for o in ocorrencias %}<option value="{{ o.id }}">{{ o.protocolo }} · {{ o.tipo }}</option>{% endfor %}</select></div>
+</div><button>Gerar minuta</button></form>{% endif %}
+</section>
+
+<section id="linha"><h2>Linha do tempo</h2>
+{% if linha is none %}<p>A linha do tempo está indisponível no momento.</p>
+{% elif linha %}<ol class="tempo">{% for e in linha %}<li><time>{{ e.em|datahora }}</time><div><strong>{{ e.titulo }}</strong> <span class="apoio">{{ e.categoria }}{% if e.autor %} · {{ e.autor }}{% endif %}</span>{% if e.detalhe %}<p>{{ e.detalhe }}</p>{% endif %}</div></li>{% endfor %}</ol>
+{% if linha|length < total_linha %}<p><a href="{{ base }}?tudo=1#linha">Ver os {{ total_linha }} registros</a></p>{% endif %}
+{% else %}<p>Sem registros.</p>{% endif %}
+</section>
+
+<section id="decisao"><h2>Decisão de vigência</h2>
+{% if c.decisao_vigencia %}<p><strong>{{ 'Prorrogar' if c.decisao_vigencia == 'prorrogar' else 'Encerrar' }}</strong>, decidido em {{ c.decisao_em|br }}. {{ c.decisao_justificativa }}</p>{% else %}<p>Ainda não há decisão registrada.</p>{% endif %}
+{% if 'decidir_vigencia' in perms and c.status == 'ativo' %}<form method="post" action="{{ base }}/decisao">{{ csrf_(csrf) }}
+<fieldset class="escolhas"><legend>Decisão</legend><label><input type="radio" name="decisao" value="prorrogar" required> Prorrogar</label><label><input type="radio" name="decisao" value="encerrar"> Encerrar</label></fieldset>
+<div class="campo"><label for="just">Justificativa</label><textarea id="just" name="justificativa" rows="3" required minlength="10"></textarea></div>
+<button>Registrar decisão</button></form>{% endif %}
+</section>
+
+<section id="encerramento"><h2>Encerramento</h2>
+{% if c.status == 'encerrado' %}<p>Contrato encerrado.</p>
+{% elif 'decidir_vigencia' in perms %}<details><summary>Encerrar o contrato no sistema</summary><form method="post" action="{{ base }}/encerrar">{{ csrf_(csrf) }}
+<div class="campo"><label for="motivo">Motivo do encerramento</label><textarea id="motivo" name="motivo" rows="3" required minlength="10"></textarea></div>
+<label class="marcar"><input type="checkbox" name="confirmo" value="1" required> Confirmo o encerramento. Não há como reabrir por esta tela.</label>
+<button>Encerrar contrato</button></form></details>
+{% else %}<p>O encerramento é registrado pelo gestor ou pela chefia.</p>{% endif %}
+</section>
+{% endblock %}

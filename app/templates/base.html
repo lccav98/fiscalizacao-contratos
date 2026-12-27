@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{% endblock %} · Fiscalização de contratos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/estilo.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body{% block corpo %}{% endblock %}>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+{% if demo %}<p class="demo">Demonstração com dados fictícios</p>{% endif %}
+{% if usuario %}
+<header class="topo">
+  <a class="marca" href="/">Fiscalização de contratos</a>
+  <nav aria-label="Principal">
+    {% macro item(url, nome) %}<a href="{{ url }}"{% if request.url.path == url %} aria-current="page"{% endif %}>{{ nome }}</a>{% endmacro %}
+    {% if fiscal %}
+      {{ item('/hoje', 'Hoje') }}{{ item('/ocorrencias/nova', 'Ocorrência') }}
+    {% else %}
+      {{ item('/painel', 'Painel') }}{% if usuario.perfil == 'gestor' %}{{ item('/hoje', 'Hoje') }}{% endif %}
+      {% if usuario.perfil != 'admin' %}{{ item('/equipe', 'Equipe') }}{% endif %}
+      {{ item('/relatorios', 'Relatórios') }}
+      {% if 'importar' in globais %}{{ item('/importar', 'Importar') }}{% endif %}
+      {% if usuario.perfil in ('consulta','chefia','admin','secao_contratos') %}{{ item('/trilha', 'Trilha') }}{% endif %}
+      {% if 'usuarios' in globais %}{{ item('/admin', 'Administração') }}{% endif %}
+    {% endif %}
+    {{ item('/avisos', 'Avisos') }}
+  </nav>
+  <form method="post" action="/sair" class="sair">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <span class="quem">{{ usuario.nome }}</span>
+    <button class="ligacao">Sair</button>
+  </form>
+</header>
+{% endif %}
+<main id="conteudo">
+  {% for texto, erro in flashes %}<p class="mensagem{% if erro %} erro{% endif %}" role="{{ 'alert' if erro else 'status' }}">{{ texto }}</p>{% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

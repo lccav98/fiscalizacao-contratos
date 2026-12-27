@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_ %}
+{% block titulo %}Rotina de {{ k.competencia|mes }}{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<p><a href="/contratos/{{ c.id }}">Contrato {{ c.numero }}/{{ c.ano }}</a> · {{ c.objeto }}</p>
+<h1>Rotina de {{ k.competencia|mes }}</h1>
+<p><progress id="progresso" value="{{ respondidos }}" max="{{ itens|length or 1 }}" aria-label="Progresso"></progress> <span id="contagem">{{ respondidos }}</span> de {{ itens|length }} itens{% if k.concluido_em %} · concluída em {{ k.concluido_em|datahora }}{% endif %}</p>
+{% if not itens %}<p class="vazio">Esta rotina não tem itens.</p>{% endif %}
+<ol class="itens">
+{% for i in itens %}
+<li id="item-{{ i.id }}">
+<h2>{{ i.verificar }}</h2>
+<dl class="guia"><dt>Onde olhar</dt><dd>{{ i.onde }}</dd><dt>O que fotografar</dt><dd>{{ i.fotografar }}</dd><dt>O que registrar</dt><dd>{{ i.registrar }}</dd></dl>
+{% if edita %}
+<form method="post" action="/rotina/{{ k.id }}/itens/{{ i.id }}" data-item>{{ csrf_(csrf) }}
+<fieldset class="escolhas tres"><legend class="oculto">Resposta</legend>{% for v, n in RESPOSTAS.items() %}<label><input type="radio" name="resposta" value="{{ v }}" required{% if i.resposta == v %} checked{% endif %}> {{ n }}</label>{% endfor %}</fieldset>
+<div class="campo"><label for="obs-{{ i.id }}">Observação (obrigatória se houver problema)</label><textarea id="obs-{{ i.id }}" name="observacao" rows="2">{{ i.observacao or '' }}</textarea></div>
+<button class="secundario">Salvar resposta</button> <span class="estado" role="status"></span>
+</form>
+{% else %}<p><strong>{{ RESPOSTAS.get(i.resposta, 'Sem resposta') }}</strong>{% if i.observacao %}: {{ i.observacao }}{% endif %}</p>{% endif %}
+{% if 'ocorrencia' in perms %}<p class="pede-ocorrencia"{% if i.resposta != 'problema' %} hidden{% endif %}><a href="/ocorrencias/nova?contrato={{ c.id }}">Registrar ocorrência sobre este problema</a></p>{% endif %}
+</li>
+{% endfor %}
+</ol>
+<div id="concluir">{% if edita and itens %}<form method="post" action="/rotina/{{ k.id }}/concluir">{{ csrf_(csrf) }}<button class="largo">Concluir rotina do mês</button></form>{% endif %}</div>
+</div>
+{% endblock %}

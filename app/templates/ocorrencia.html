@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, campo %}
+{% block titulo %}Ocorrência {{ o.protocolo }}{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<p><a href="/contratos/{{ c.id }}">Contrato {{ c.numero }}/{{ c.ano }}</a> · {{ c.objeto }}</p>
+<h1>Ocorrência {{ o.protocolo }}</h1>
+<p><strong>{{ o.tipo }}</strong> · {{ STATUS_OC[o.status] }} · gravidade {{ GRAVIDADES[o.gravidade]|lower }}</p>
+<p class="quebra">{{ o.descricao }}</p>
+<dl class="dados">
+<div><dt>Local</dt><dd>{{ o.local }}</dd></div>
+<div><dt>Data do fato</dt><dd>{{ o.ocorrida_em|datahora }}</dd></div>
+<div><dt>Prazo para corrigir</dt><dd>{{ o.prazo_correcao|br }}</dd></div>
+<div><dt>Ciência do preposto</dt><dd>{% if o.preposto_ciente_em %}{{ o.preposto_nome }}, {{ o.preposto_ciente_em|datahora }}{% else %}Não registrada{% endif %}</dd></div>
+<div><dt>Registrada por</dt><dd>{{ autor.nome if autor else '—' }}, {{ o.criado_em|datahora }}</dd></div>
+</dl>
+{% if anexos %}<h2>Fotos e arquivos</h2><ul class="anexos">{% for a in anexos %}<li><a href="/anexos/{{ a.id }}">{% if a.mime.startswith('image/') %}<img src="/anexos/{{ a.id }}" alt="Foto: {{ a.nome }}" loading="lazy">{% endif %}<span>{{ a.nome }}</span></a></li>{% endfor %}</ul>{% endif %}
+<h2>Andamentos</h2>
+{% if tratamentos %}<ol class="tempo">{% for t in tratamentos %}<li><time>{{ t.criado_em|datahora }}</time><div><strong>{{ STATUS_OC[t.novo_status] }}</strong> <span class="apoio">{{ t.nome }}</span><p class="quebra">{{ t.texto }}</p></div></li>{% endfor %}</ol>{% else %}<p>Nenhum andamento registrado.</p>{% endif %}
+{% if 'ocorrencia' in perms and o.status != 'resolvida' %}
+<form method="post" action="/ocorrencias/{{ o.id }}/tratamentos">{{ csrf_(csrf) }}
+<div class="campo"><label for="texto">O que foi feito</label><textarea id="texto" name="texto" rows="3" required minlength="10"></textarea></div>
+<fieldset class="escolhas"><legend>Situação depois disso</legend><label><input type="radio" name="novo_status" value="em_tratamento" checked> Em tratamento</label><label><input type="radio" name="novo_status" value="resolvida"> Resolvida</label></fieldset>
+{% if not o.preposto_ciente_em %}{{ campo('preposto_nome', 'Preposto que tomou ciência agora (opcional)') }}{% endif %}
+<button>Registrar andamento</button></form>
+{% endif %}
+{% if minutas or 'minuta' in perms %}<h2>Minutas</h2>
+{% if minutas %}<ul class="lista">{% for m in minutas %}<li><a href="/minutas/{{ m.id }}">{{ m.titulo }}</a></li>{% endfor %}</ul>{% endif %}
+{% if 'minuta' in perms %}<div class="botoes">
+<form method="post" action="/ocorrencias/{{ o.id }}/minutas">{{ csrf_(csrf) }}<input type="hidden" name="tipo" value="notificacao"><button class="secundario">Gerar notificação</button></form>
+<form method="post" action="/ocorrencias/{{ o.id }}/minutas">{{ csrf_(csrf) }}<input type="hidden" name="tipo" value="encaminhamento"><button class="secundario">Encaminhar ao gestor</button></form>
+</div>{% endif %}{% endif %}
+</div>
+{% endblock %}

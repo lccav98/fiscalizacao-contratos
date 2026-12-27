@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, campo %}
+{% block titulo %}{{ 'Editar contrato' if cid else 'Cadastrar contrato' }}{% endblock %}
+{% block conteudo %}
+<div class="coluna larga">
+<h1>{{ 'Editar contrato' if cid else 'Cadastrar contrato' }}</h1>
+{% if erro %}<p class="mensagem erro" role="alert">{{ erro }}</p>{% endif %}
+<form method="post" action="{{ '/contratos/%s/editar'|format(cid) if cid else '/contratos/novo' }}">
+{{ csrf_(csrf) }}
+<fieldset><legend>Identificação</legend>
+<div class="grade">
+{{ campo('numero', 'Número', v.numero, obrigatorio=true) }}
+{{ campo('ano', 'Ano', v.ano, obrigatorio=true, modo='numeric') }}
+<div class="campo"><label for="tipo">Tipo de objeto</label><select id="tipo" name="tipo" required><option value="">Escolha</option>{% for k, n in TIPOS_CONTRATO.items() %}<option value="{{ k }}"{% if v.tipo == k %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+{{ campo('processo_sei', 'Processo SEI', v.processo_sei) }}
+</div>
+<div class="campo"><label for="objeto">Objeto</label><textarea id="objeto" name="objeto" rows="2" required>{{ v.objeto }}</textarea></div>
+<div class="grade">
+{{ campo('contratada_nome', 'Contratada', v.contratada_nome, obrigatorio=true) }}
+{{ campo('contratada_cnpj', 'CNPJ da contratada', v.contratada_cnpj, obrigatorio=true) }}
+{{ campo('orgao_cnpj', 'CNPJ do órgão', v.orgao_cnpj, ajuda='Usado na conferência do PNCP.') }}
+</div>
+</fieldset>
+<fieldset><legend>Datas e valores</legend>
+<div class="grade">
+{{ campo('data_assinatura', 'Assinatura', v.data_assinatura, 'date') }}
+{{ campo('vigencia_inicio', 'Início da vigência', v.vigencia_inicio, 'date', true) }}
+{{ campo('vigencia_fim', 'Fim da vigência', v.vigencia_fim, 'date', true) }}
+{{ campo('valor_global', 'Valor global (R$)', v.valor_global, obrigatorio=true, modo='decimal') }}
+{{ campo('valor_mensal', 'Valor mensal (R$)', v.valor_mensal, modo='decimal') }}
+{{ campo('saldo_empenho', 'Saldo de empenho (R$)', v.saldo_empenho, modo='decimal') }}
+{{ campo('saldo_data', 'Data do saldo', v.saldo_data, 'date') }}
+{{ campo('imr_teto_pct', 'Teto de desconto do IMR (%)', v.imr_teto_pct, modo='decimal') }}
+</div>
+</fieldset>
+<fieldset><legend>Características</legend>
+{% for k, n in [('contratacao_direta','Contratação direta'),('essencial','Serviço essencial'),('nova_contratacao_andamento','Nova contratação em andamento'),('garantia_exigida','O contrato exige garantia')] %}
+<label class="marcar"><input type="checkbox" name="{{ k }}" value="1"{% if v[k] %} checked{% endif %}> {{ n }}</label>
+{% endfor %}
+</fieldset>
+<p class="botoes"><button>Salvar contrato</button> <a class="botao secundario" href="{{ '/contratos/%s'|format(cid) if cid else '/painel' }}">Cancelar</a></p>
+</form>
+</div>
+{% endblock %}

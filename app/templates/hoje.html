@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_ %}
+{% block titulo %}O que fazer hoje{% endblock %}
+{% block corpo %}{% if pode_registrar %} class="com-acao"{% endif %}{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<h1>O que fazer hoje</h1>
+<p class="apoio">{{ hoje|br }} · {% if itens %}{{ itens|length }} {{ 'pendência' if itens|length == 1 else 'pendências' }}, a mais urgente primeiro{% else %}nenhuma pendência{% endif %}</p>
+{% if itens %}
+<ol class="tarefas">
+{% for i in itens %}{% set x = i.x %}
+<li>
+  <p class="prazo {% if i.prazo < hoje %}vencido{% elif (i.prazo - hoje).days <= 3 %}perto{% endif %}">{{ i.prazo|quando|capitalize }} · {{ i.prazo|br }}</p>
+  {% if i.tipo == 'alerta' %}
+    <h2>{{ x.titulo }}</h2>
+    <p class="apoio">Contrato {{ x.numero }}/{{ x.ano }} · {{ x.objeto }}</p>
+    <p>{% if x.condicao_cessou_em %}O problema já não aparece no cadastro. Falta só registrar o que foi feito.{% else %}{{ x.acao }}{% endif %}</p>
+    <a class="botao secundario" href="/alertas/{{ x.id }}">Ver e registrar providência</a>
+  {% elif i.tipo == 'rotina' %}
+    <h2>Rotina de {{ x.competencia|mes }}</h2>
+    <p class="apoio">Contrato {{ x.numero }}/{{ x.ano }} · {{ x.objeto }}</p>
+    <p><progress value="{{ x.respondidos }}" max="{{ x.total or 1 }}" aria-label="Progresso"></progress> {{ x.respondidos }} de {{ x.total }} itens</p>
+    <a class="botao secundario" href="/rotina/{{ x.id }}">{{ 'Continuar rotina' if x.respondidos else 'Começar rotina' }}</a>
+  {% elif i.tipo == 'abrir' %}
+    <h2>Rotina de {{ mes|mes }}</h2>
+    <p class="apoio">Contrato {{ x.numero }}/{{ x.ano }} · {{ x.objeto }}</p>
+    <form method="post" action="/contratos/{{ x.id }}/rotina">{{ csrf_(csrf) }}<button class="secundario">Começar rotina</button></form>
+  {% else %}
+    <h2>Ocorrência {{ x.protocolo }}: {{ x.tipo }}</h2>
+    <p class="apoio">Contrato {{ x.numero }}/{{ x.ano }} · {{ x.local }} · gravidade {{ GRAVIDADES[x.gravidade]|lower }}</p>
+    <p>{{ x.descricao|truncate(160) }}</p>
+    <a class="botao secundario" href="/ocorrencias/{{ x.id }}">Registrar o que foi feito</a>
+  {% endif %}
+</li>
+{% endfor %}
+</ol>
+{% else %}
+<div class="vazio">
+  <p><strong>Não há nada pendente.</strong></p>
+  {% if proxima %}<p>Próxima data: {{ proxima[0]|br }}, {{ proxima[1] }}.</p>
+  {% elif not contratos %}<p>Você não tem designação vigente em nenhum contrato. Se isso estiver errado, procure a Seção de Contratos.</p>
+  {% else %}<p>Não há data futura registrada nos seus contratos.</p>{% endif %}
+</div>
+{% endif %}
+{% if contratos %}
+<section>
+<h2>Meus contratos</h2>
+<ul class="lista">{% for c in contratos %}<li><a href="/contratos/{{ c.id }}">{{ c.numero }}/{{ c.ano }} · {{ c.objeto }}</a><br><span class="apoio">{{ c.contratada_nome }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+</div>
+{% if pode_registrar %}<div class="acao-fixa"><a class="botao largo" href="/ocorrencias/nova">Registrar ocorrência</a></div>{% endif %}
+{% endblock %}

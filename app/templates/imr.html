@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, campo %}
+{% block titulo %}IMR {{ comp|mes }}{% endblock %}
+{% block conteudo %}
+{% set base = '/contratos/%s/imr'|format(c.id) %}{% set m = comp.strftime('%Y-%m') %}
+<p><a href="/contratos/{{ c.id }}">Contrato {{ c.numero }}/{{ c.ano }}</a> · {{ c.objeto }}</p>
+<h1>IMR e glosa de {{ comp|mes }}</h1>
+<p class="nota">Cálculo para conferência; a decisão de glosar é do agente designado.</p>
+<form method="get" action="{{ base }}" class="busca"><div class="campo"><label for="mes">Mês</label><input id="mes" type="month" name="mes" value="{{ m }}"></div><button class="secundario">Ver mês</button></form>
+<section><h2>Memória de cálculo</h2>
+<p>Valor mensal: {{ r.valor_mensal|reais }}</p>
+{% if r.linhas %}<table class="tabela"><thead><tr><th>Indicador</th><th>Cláusula</th><th>Conta</th><th class="num">Valor</th></tr></thead><tbody>
+{% for l in r.linhas %}<tr><td data-r="Indicador">{{ l.codigo }} · {{ l.descricao }}</td><td data-r="Cláusula">{{ l.clausula }}</td><td data-r="Conta">{{ l.conta }}</td><td data-r="Valor" class="num">{{ l.valor|reais }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum fato lançado neste mês: sem ajuste calculado.</p>{% endif %}
+{% for o in r.observacoes %}<p>{{ o }}</p>{% endfor %}
+<dl class="dados"><div><dt>Total do ajuste</dt><dd class="grande">{{ r.total|reais }}</dd></div><div><dt>Valor líquido</dt><dd class="grande">{{ r.liquido|reais }}</dd></div></dl>
+</section>
+<section><h2>Fatos lançados</h2>
+{% if r.fatos %}<table class="tabela"><thead><tr><th>Indicador</th><th class="num">Quantidade</th><th>Fato</th><th>Lançado por</th><th>Situação</th></tr></thead><tbody>
+{% for f in r.fatos %}<tr><td data-r="Indicador">{{ f.codigo }}</td><td data-r="Quantidade" class="num">{{ f.quantidade|numero }} {{ f.unidade }}</td><td data-r="Fato">{{ f.descricao }}</td><td data-r="Lançado por">{{ f.autor or '—' }}</td>
+<td data-r="Situação">{% if f.anulado_em %}Anulado: {{ f.anulado_motivo }}{% elif 'imr' in perms %}<form method="post" action="{{ base }}/fatos/{{ f.id }}/anular" class="linha">{{ csrf_(csrf) }}<input type="hidden" name="mes" value="{{ m }}"><label class="oculto" for="mot-{{ f.id }}">Motivo da anulação</label><input id="mot-{{ f.id }}" name="motivo" placeholder="Motivo" required minlength="5"><button class="secundario">Anular</button></form>{% else %}Válido{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nada lançado.</p>{% endif %}
+{% if 'imr' in perms %}
+<h3>Lançar fato</h3>
+{% if r.indicadores %}<form method="post" action="{{ base }}/fatos">{{ csrf_(csrf) }}<input type="hidden" name="mes" value="{{ m }}"><div class="grade">
+<div class="campo"><label for="ind">Indicador</label><select id="ind" name="indicador_id" required>{% for i in r.indicadores %}<option value="{{ i.id }}">{{ i.codigo }} · {{ i.descricao }} ({{ i.unidade }})</option>{% endfor %}</select></div>
+{{ campo('quantidade', 'Quantidade', obrigatorio=true, modo='decimal') }}
+<div class="campo"><label for="oc">Ocorrência relacionada</label><select id="oc" name="ocorrencia_id"><option value="">Nenhuma</option>{% for o in ocorrencias %}<option value="{{ o.id }}">{{ o.protocolo }} · {{ o.tipo }}</option>{% endfor %}</select></div>
+</div>{{ campo('descricao', 'O que aconteceu', obrigatorio=true) }}<button>Lançar fato</button></form>
+{% else %}<p>Cadastre um indicador antes de lançar fatos.</p>{% endif %}
+{% endif %}
+</section>
+<section><h2>Indicadores do contrato</h2>
+{% if r.indicadores %}<table class="tabela"><thead><tr><th>Código</th><th>Descrição</th><th>Regra</th><th>Cláusula</th></tr></thead><tbody>
+{% for i in r.indicadores %}<tr><td data-r="Código">{{ i.codigo }}</td><td data-r="Descrição">{{ i.descricao }}</td><td data-r="Regra">{% if i.modo == 'percentual' %}{{ i.fator|numero }}% por {{ i.unidade }}{% else %}{{ i.fator|reais }} por {{ i.unidade }}{% endif %}{% if i.tolerancia %}, tolerância {{ i.tolerancia|numero }}{% endif %}{% if i.teto_pct is not none %}, teto {{ i.teto_pct|numero }}%{% endif %}</td><td data-r="Cláusula">{{ i.clausula }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum indicador cadastrado.</p>{% endif %}
+{% if 'indicador' in perms %}<details><summary>Cadastrar indicador</summary><form method="post" action="{{ base }}/indicadores">{{ csrf_(csrf) }}<input type="hidden" name="mes" value="{{ m }}"><div class="grade">
+{{ campo('codigo', 'Código', obrigatorio=true) }}
+{{ campo('descricao', 'Descrição', obrigatorio=true, id='i-desc') }}
+{{ campo('unidade', 'Unidade', obrigatorio=true, ajuda='Dia de posto, ocorrência, hora') }}
+<div class="campo"><label for="modo">Modo de cálculo</label><select id="modo" name="modo"><option value="percentual">Percentual sobre o valor mensal</option><option value="valor_unitario">Valor por unidade não executada</option></select></div>
+{{ campo('fator', 'Fator (% ou R$ por unidade)', obrigatorio=true, modo='decimal') }}
+{{ campo('tolerancia', 'Tolerância no mês', modo='decimal') }}
+{{ campo('teto_pct', 'Teto do indicador (%)', modo='decimal') }}
+{{ campo('clausula', 'Cláusula do contrato ou do TR', obrigatorio=true) }}
+</div><button>Cadastrar indicador</button></form></details>{% endif %}
+</section>
+{% endblock %}

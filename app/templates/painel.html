@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_m.html" import sit %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<div class="cabeca">
+  <h1>Carteira de contratos</h1>
+  <p class="apoio">{% if ultimo %}<a href="/relatorios/{{ ultimo.id }}.pdf">Relatório semanal de {{ ultimo.referencia|br }}</a>{% else %}Nenhum relatório semanal gerado.{% endif %}
+  {% if 'importar' in globais %} · <a href="/contratos/novo">Cadastrar contrato</a>{% endif %}</p>
+</div>
+{% if pncp_ult and not pncp_ult.ok %}<p class="mensagem erro">A última conferência no PNCP, em {{ pncp_ult.inicio|datahora }}, falhou. Os dados do PNCP podem estar desatualizados.</p>{% endif %}
+<p class="apoio">{% if pncp_boa %}Última conferência completa no PNCP: {{ pncp_boa.fim|datahora }}.{% else %}Ainda não houve conferência completa no PNCP.{% endif %}</p>
+
+<nav class="filtros" aria-label="Filtrar por situação">
+  <a href="/painel?q={{ q|urlencode }}{% if encerrados %}&amp;encerrados=1{% endif %}"{% if not s %} aria-current="true"{% endif %}><strong>{{ total }}</strong> Todos</a>
+  {% for k in ['vermelho','amarelo','verde'] %}<a href="/painel?s={{ k }}&amp;q={{ q|urlencode }}{% if encerrados %}&amp;encerrados=1{% endif %}"{% if s == k %} aria-current="true"{% endif %}><strong>{{ contagem[k] }}</strong> {{ sit(k) }}</a>{% endfor %}
+</nav>
+<form method="get" action="/painel" class="busca">
+  <input type="hidden" name="s" value="{{ s }}">
+  <div class="campo"><label for="q">Buscar por número, objeto, contratada ou responsável</label><input id="q" name="q" type="search" value="{{ q }}"></div>
+  <label class="marcar"><input type="checkbox" name="encerrados" value="1"{% if encerrados %} checked{% endif %}> Encerrados</label>
+  <button class="secundario">Buscar</button>
+</form>
+
+{% if contratos %}
+<table class="tabela carteira">
+<thead><tr><th>Contrato</th><th>Situação</th><th>Objeto e contratada</th><th>Vigência</th><th>Garantia</th><th class="num">Saldo cobre</th><th>PNCP</th><th class="num">Alertas</th><th>Responsável</th></tr></thead>
+<tbody>
+{% for c in contratos %}
+<tr>
+  <td data-r="Contrato"><a href="/contratos/{{ c.id }}">{{ c.numero }}/{{ c.ano }}</a></td>
+  <td data-r="Situação">{{ sit(c.situacao) }}</td>
+  <td data-r="Objeto">{{ c.objeto }}<br><span class="apoio">{{ c.contratada_nome }}</span></td>
+  <td data-r="Vigência">{{ c.vigencia_fim|br }}<br><span class="apoio">{% if c.dias < 0 %}vencida há {{ -c.dias }} d{% else %}em {{ c.dias }} dias{% endif %}</span></td>
+  <td data-r="Garantia">{{ c.garantia|br }}{% if not c.garantia and c.garantia_exigida %} <span class="apoio">exigida</span>{% endif %}</td>
+  <td data-r="Saldo cobre" class="num">{{ autonomia(c) }}</td>
+  <td data-r="PNCP">{{ PNCP[c.pncp_situacao] }}</td>
+  <td data-r="Alertas" class="num">{{ c.n_alertas }}</td>
+  <td data-r="Responsável">{{ c.responsavel or 'Sem designação' }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p class="vazio">Nenhum contrato encontrado com esses filtros.</p>{% endif %}
+
+<div class="duas">
+<section>
+<h2>Vencimentos nos próximos 120 dias</h2>
+{% if vencimentos %}
+<table class="tabela"><thead><tr><th>Data</th><th>O que vence</th><th>Contrato</th></tr></thead><tbody>
+{% for d, nome, c in vencimentos %}<tr><td data-r="Data">{{ d|br }}{% if d < hoje %} <span class="vencido">vencido</span>{% endif %}</td><td data-r="O que vence">{{ nome }}</td><td data-r="Contrato"><a href="/contratos/{{ c.id }}">{{ c.numero }}/{{ c.ano }}</a></td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p>Nada vence nesse período.</p>{% endif %}
+</section>
+<section>
+<h2>Alertas abertos por responsável</h2>
+{% if grupos %}
+<table class="tabela"><thead><tr><th>Responsável</th><th class="num">Abertos</th><th class="num">Prazo vencido</th><th class="num">Idade média (dias)</th><th class="num">Tratamento médio (dias)</th></tr></thead><tbody>
+{% for g in grupos %}<tr><td data-r="Responsável">{{ g.nome }}</td><td data-r="Abertos" class="num">{{ g.n }}</td><td data-r="Prazo vencido" class="num">{{ g.vencidos }}</td><td data-r="Idade média (dias)" class="num">{{ g.idade }}</td><td data-r="Tratamento médio (dias)" class="num">{{ g.tratamento if g.tratamento is not none else '—' }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p>Nenhum alerta aberto.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

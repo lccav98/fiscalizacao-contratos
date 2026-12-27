@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_, campo %}
+{% block titulo %}Registrar ocorrência{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<h1>Registrar ocorrência</h1>
+{% if erro %}<p class="mensagem erro" role="alert">{{ erro }}</p>{% endif %}
+{% if not contratos %}<p class="vazio">Você não tem contrato ativo em que possa registrar ocorrência.</p>{% else %}
+<form method="post" action="/ocorrencias/nova" enctype="multipart/form-data">
+{{ csrf_(csrf) }}
+<div class="campo"><label for="contrato_id">Contrato</label><select id="contrato_id" name="contrato_id" required>
+{% if contratos|length > 1 %}<option value="">Escolha o contrato</option>{% endif %}
+{% for c in contratos %}<option value="{{ c.id }}"{% if v.contrato_id == c.id|string %} selected{% endif %}>{{ c.numero }}/{{ c.ano }} · {{ c.objeto|truncate(50) }}</option>{% endfor %}</select></div>
+<fieldset class="escolhas grandes"><legend>Tipo</legend>
+{% for t in tipos %}<label><input type="radio" name="tipo" value="{{ t }}" required{% if v.tipo == t %} checked{% endif %}> {{ t }}</label>{% endfor %}</fieldset>
+{{ campo('local', 'Local', v.local, obrigatorio=true, ajuda='Exemplo: abrigo, bloco, portaria, cozinha.') }}
+<div class="campo"><label for="descricao">O que aconteceu</label><textarea id="descricao" name="descricao" rows="4" required minlength="10" aria-describedby="d-a">{{ v.descricao }}</textarea><small id="d-a">Diga o que viu, onde, há quanto tempo e quem foi afetado.</small></div>
+<div class="campo"><label for="foto">Tirar foto</label><input id="foto" type="file" name="foto" accept="image/*" capture="environment"></div>
+<div class="campo"><label for="arquivo">Anexar arquivo</label><input id="arquivo" type="file" name="arquivo" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><small>JPG, PNG, WEBP ou PDF. Até 5 arquivos de 10 MB.</small></div>
+<fieldset class="escolhas tres"><legend>Gravidade</legend>
+{% for k, n in GRAVIDADES.items() %}<label><input type="radio" name="gravidade" value="{{ k }}" required{% if v.gravidade == k %} checked{% endif %}> {{ n }}</label>{% endfor %}</fieldset>
+{{ campo('ocorrida_em', 'Data e hora do fato', v.ocorrida_em, 'datetime-local', true) }}
+{{ campo('prazo_correcao', 'Prazo para corrigir', v.prazo_correcao, 'date') }}
+<div class="atalhos" hidden data-atalhos="prazo_correcao" data-hoje="{{ hoje }}">
+<button type="button" class="secundario" data-dias="1">24 horas</button><button type="button" class="secundario" data-dias="3">3 dias</button><button type="button" class="secundario" data-dias="7">7 dias</button></div>
+<fieldset><legend>Preposto (opcional)</legend>
+{{ campo('preposto_nome', 'Nome do preposto', v.preposto_nome) }}
+<label class="marcar"><input type="checkbox" name="preposto_ciente" value="1"{% if v.preposto_ciente %} checked{% endif %}> O preposto tomou ciência agora</label></fieldset>
+<button class="largo">Registrar ocorrência</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}

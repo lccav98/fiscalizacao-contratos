@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_ %}
+{% block titulo %}{{ m.titulo }}{% endblock %}
+{% macro texto_(partes) %}{% for t, forte in partes %}{% if forte %}<strong>{{ t }}</strong>{% else %}{{ t }}{% endif %}{% endfor %}{% endmacro %}
+{% block conteudo %}
+<p><a href="/contratos/{{ c.id }}">Contrato {{ c.numero }}/{{ c.ano }}</a> · {{ TIPOS_MINUTA[m.tipo] }}</p>
+<h1>{{ m.titulo }}</h1>
+<p class="nota">Minuta. Responsabilidade não se automatiza: quem confere, atesta e assina é o agente designado. Assine no SEI.</p>
+{% if erro %}<p class="mensagem erro" role="alert">{{ erro }}</p>{% endif %}
+<p><a class="botao secundario" href="/minutas/{{ m.id }}/docx">Baixar .docx</a></p>
+<div class="duas">
+{% if 'minuta' in perms %}<form method="post" action="/minutas/{{ m.id }}">{{ csrf_(csrf) }}
+<div class="campo"><label for="texto">Texto da minuta</label><textarea id="texto" name="texto" rows="28" class="editor">{{ texto }}</textarea><small># título, ## subtítulo, - item, **negrito**, | tabela |</small></div>
+<button>Salvar minuta</button></form>{% endif %}
+<section class="previa" aria-label="Pré-visualização">
+{% for tipo, x in blocos %}
+{% if tipo == 'tabela' %}<div class="rolagem"><table>{% for linha in x %}<tr>{% for cel in linha %}<td>{{ texto_(cel) }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% elif tipo == 'lista' %}<ul>{% for li in x %}<li>{{ texto_(li) }}</li>{% endfor %}</ul>
+{% elif tipo == 'h2' %}<h2>{{ texto_(x) }}</h2>{% elif tipo == 'h3' %}<h3>{{ texto_(x) }}</h3>
+{% else %}<p>{{ texto_(x) }}</p>{% endif %}
+{% endfor %}
+</section>
+</div>
+{% endblock %}

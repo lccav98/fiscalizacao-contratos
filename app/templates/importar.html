@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_ %}
+{% block titulo %}Importar planilha{% endblock %}
+{% macro bloco(nome, v) %}
+<h3>{{ nome }}: {{ v if v is number else v|length }}</h3>
+{% if v is not number and v %}<ul class="lista">{% for x in v %}<li class="quebra">{% if x is mapping %}{% for k, val in x.items() %}<span class="apoio">{{ k|replace('_',' ') }}:</span> {{ val }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}{{ x }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% endmacro %}
+{% block conteudo %}
+<div class="coluna larga">
+<h1>Importar planilha</h1>
+{% if resultado %}<section><h2>Importação concluída</h2>{{ bloco('Criados', resultado.criados) }}{{ bloco('Conferidos', resultado.conferidos) }}{{ bloco('Erros', resultado.erros) }}<p><a href="/painel">Ver a carteira</a></p></section>{% endif %}
+<p>Envie o arquivo CSV (até 1 MB). Nada é gravado antes da sua confirmação. <a href="/static/modelo-importacao.csv" download>Baixar o modelo</a>.</p>
+<form method="post" action="/importar" enctype="multipart/form-data">{{ csrf_(csrf) }}
+<div class="campo"><label for="arquivo">Arquivo CSV</label><input id="arquivo" type="file" name="arquivo" accept=".csv,text/csv" required></div>
+<button class="secundario">Analisar arquivo</button></form>
+{% if analise %}<section><h2>O que será feito</h2>
+{{ bloco('Contratos novos', analise.novos) }}{{ bloco('Com diferença em relação ao cadastro', analise.alterados) }}{{ bloco('Iguais', analise.iguais) }}{{ bloco('Erros', analise.erros) }}
+<form method="post" action="/importar/confirmar">{{ csrf_(csrf) }}<input type="hidden" name="csv" value="{{ csv }}"><button>Confirmar importação</button></form>
+</section>{% endif %}
+</div>
+{% endblock %}

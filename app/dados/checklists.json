@@ -1,0 +1,248 @@
+{
+  "mao_de_obra": [
+    {
+      "codigo": "postos_ocupados",
+      "verificar": "Cada posto previsto no contrato tem uma pessoa trabalhando.",
+      "onde": "No local do serviço, no horário de trabalho. Conte os postos e compare com o contrato.",
+      "fotografar": "Se houver posto vazio, fotografe o local sem pessoas. Não fotografe rostos.",
+      "registrar": "Postos previstos, postos ocupados e o motivo de cada posto vazio."
+    },
+    {
+      "codigo": "folha_de_ponto",
+      "verificar": "A folha de ponto do mês anterior está completa e assinada pelo preposto.",
+      "onde": "Peça ao preposto a folha ou o registro de presença do mês.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Dias sem registro. Anote só a função de cada pessoa, nunca nome completo nem CPF."
+    },
+    {
+      "codigo": "uniforme_epi",
+      "verificar": "Os trabalhadores usam uniforme e os equipamentos de proteção exigidos para a tarefa, como luvas, botas e máscara.",
+      "onde": "No local do serviço, ao observar quem está trabalhando.",
+      "fotografar": "Se faltar algum equipamento, fotografe o objeto ou o armário, sem pessoas. Não fotografe rostos.",
+      "registrar": "Função de quem está sem uniforme ou EPI e o que está faltando."
+    },
+    {
+      "codigo": "pagamento_salarios",
+      "verificar": "A contratada pagou os salários e os benefícios do mês anterior na data combinada.",
+      "onde": "Peça ao preposto o comprovante de pagamento: folha ou recibo, com data.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Data do pagamento e se foi pago por inteiro. Não anote contas bancárias nem CPF de trabalhadores."
+    },
+    {
+      "codigo": "fgts_inss",
+      "verificar": "A contratada comprovou o depósito do FGTS e o recolhimento do INSS do mês anterior.",
+      "onde": "Peça ao preposto a guia e o comprovante de pagamento.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Mês pago e data. Se o comprovante não chegou, escreva 'não apresentado'."
+    },
+    {
+      "codigo": "ferias_faltas",
+      "verificar": "Férias, faltas e afastamentos foram cobertos por substitutos da mesma função.",
+      "onde": "Na folha de ponto, com o preposto.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Postos que ficaram descobertos e por quantos dias."
+    },
+    {
+      "codigo": "material_consumo",
+      "verificar": "Há material de consumo no local, como papel, sacos de lixo e produtos de limpeza, na quantidade combinada.",
+      "onde": "No almoxarifado ou na prateleira de material do local.",
+      "fotografar": "Fotografe a prateleira vazia ou com falta, sem pessoas.",
+      "registrar": "O que está faltando e há quantos dias."
+    },
+    {
+      "codigo": "qualidade_servico",
+      "verificar": "O serviço é feito como está descrito no contrato, como limpeza, portaria ou copa.",
+      "onde": "Percorra os ambientes atendidos e confira uma amostra deles.",
+      "fotografar": "Fotografe o ambiente com problema, sem pessoas.",
+      "registrar": "Ambiente, o que está errado e desde quando."
+    },
+    {
+      "codigo": "preposto_acessivel",
+      "verificar": "O preposto da contratada atende ligação ou e-mail no prazo combinado.",
+      "onde": "Faça um contato de teste por telefone ou e-mail e anote a hora.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quanto tempo levou a resposta e se ela resolveu o assunto."
+    },
+    {
+      "codigo": "pendencias_anteriores",
+      "verificar": "As pendências do mês anterior foram resolvidas.",
+      "onde": "Na lista de pendências do checklist anterior e nas ocorrências abertas.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quais pendências continuam abertas e o que a contratada disse sobre elas."
+    }
+  ],
+  "continuado": [
+    {
+      "codigo": "servico_executado",
+      "verificar": "O serviço foi feito nos locais e horários combinados.",
+      "onde": "Nos locais atendidos, conferindo a agenda ou a ordem de serviço do mês.",
+      "fotografar": "Se houver falha, fotografe o local atendido sem pessoas.",
+      "registrar": "Locais ou horários que não foram atendidos."
+    },
+    {
+      "codigo": "registros_atividades",
+      "verificar": "A contratada registrou as atividades do mês, como ordens de serviço ou relatórios de visita.",
+      "onde": "Peça ao preposto o registro do mês.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quantos registros existem e quantos faltam."
+    },
+    {
+      "codigo": "relatorio_mensal",
+      "verificar": "A contratada entregou o relatório mensal previsto no contrato, no prazo.",
+      "onde": "Na pasta de documentos da fiscalização ou no sistema usado pela contratada.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Data de entrega do relatório, ou 'não entregue'."
+    },
+    {
+      "codigo": "equipamentos_veiculos",
+      "verificar": "Os equipamentos e veículos usados no serviço estão em bom estado e funcionando.",
+      "onde": "Nos locais onde ficam guardados, na hora da visita.",
+      "fotografar": "Fotografe o equipamento com defeito, sem pessoas.",
+      "registrar": "Qual equipamento, qual é o defeito e há quantos dias."
+    },
+    {
+      "codigo": "seguranca_local",
+      "verificar": "O local de trabalho tem sinalização, extintores e acesso controlado.",
+      "onde": "Percorra o local com atenção à entrada, à saída e às áreas de trabalho.",
+      "fotografar": "Fotografe a falha de segurança, sem pessoas.",
+      "registrar": "O que falta: sinalização, extintor, cerca ou outro item."
+    },
+    {
+      "codigo": "reclamacoes_usuarios",
+      "verificar": "As pessoas atendidas pelo serviço não têm reclamações sem resposta.",
+      "onde": "Converse com quem recebe o serviço ou consulte o livro de reclamações do local.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Reclamações recebidas e se a contratada respondeu."
+    },
+    {
+      "codigo": "preposto_acessivel",
+      "verificar": "O preposto da contratada atende ligação ou e-mail no prazo combinado.",
+      "onde": "Faça um contato de teste por telefone ou e-mail e anote a hora.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quanto tempo levou a resposta e se ela resolveu o assunto."
+    },
+    {
+      "codigo": "pendencias_anteriores",
+      "verificar": "As pendências do mês anterior foram resolvidas.",
+      "onde": "Na lista de pendências do checklist anterior e nas ocorrências abertas.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quais pendências continuam abertas e o que a contratada disse sobre elas."
+    }
+  ],
+  "fornecimento": [
+    {
+      "codigo": "entrega_no_prazo",
+      "verificar": "As entregas chegaram nos dias e horários combinados.",
+      "onde": "No local de recebimento, no dia da entrega.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Entregas atrasadas: data prevista, data real e dias de atraso."
+    },
+    {
+      "codigo": "quantidade_conferida",
+      "verificar": "A quantidade entregue bate com o pedido e com a nota fiscal.",
+      "onde": "Na hora do recebimento. Confira caixa por caixa.",
+      "fotografar": "Fotografe a nota fiscal e a carga, sem pessoas.",
+      "registrar": "Itens com quantidade diferente e a diferença."
+    },
+    {
+      "codigo": "especificacao_produto",
+      "verificar": "O produto tem a marca, o tipo e a especificação que o contrato exige.",
+      "onde": "Compare a embalagem com a especificação do termo de referência.",
+      "fotografar": "Fotografe a embalagem com o rótulo, sem pessoas.",
+      "registrar": "Item fora da especificação e o que foi entregue."
+    },
+    {
+      "codigo": "validade_produto",
+      "verificar": "Os produtos entregues estão dentro do prazo de validade.",
+      "onde": "Na embalagem, na hora do recebimento e no estoque.",
+      "fotografar": "Fotografe a data de validade do produto, sem pessoas.",
+      "registrar": "Produtos vencidos ou com validade curta, com lote e quantidade."
+    },
+    {
+      "codigo": "recebimento_registrado",
+      "verificar": "Cada entrega foi registrada com data, quantidade e assinatura de quem recebeu.",
+      "onde": "No termo de recebimento ou no livro de entregas.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Entregas sem registro, com a data."
+    },
+    {
+      "codigo": "armazenamento",
+      "verificar": "O produto é guardado seco, limpo e fora do chão.",
+      "onde": "No almoxarifado ou no depósito de guarda.",
+      "fotografar": "Fotografe o depósito com problema, sem pessoas.",
+      "registrar": "O que está errado no armazenamento."
+    },
+    {
+      "codigo": "nota_fiscal",
+      "verificar": "A nota fiscal chegou junto com a entrega ou foi enviada no prazo para pagamento.",
+      "onde": "Na pasta de documentos da entrega.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Número da nota fiscal e a data de envio."
+    },
+    {
+      "codigo": "pendencias_anteriores",
+      "verificar": "As pendências do mês anterior foram resolvidas.",
+      "onde": "Na lista de pendências do checklist anterior e nas ocorrências abertas.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quais pendências continuam abertas e o que a contratada disse sobre elas."
+    }
+  ],
+  "escopo": [
+    {
+      "codigo": "cronograma",
+      "verificar": "O serviço está no ritmo do cronograma aprovado.",
+      "onde": "No cronograma assinado, comparado com o que está pronto no local.",
+      "fotografar": "Fotografe a etapa em andamento, sem pessoas.",
+      "registrar": "Etapa atrasada, quantos dias e o motivo informado."
+    },
+    {
+      "codigo": "etapa_do_mes",
+      "verificar": "A etapa prevista para este mês foi concluída como está no projeto.",
+      "onde": "No projeto e na ordem de serviço da etapa.",
+      "fotografar": "Fotografe a etapa concluída, sem pessoas.",
+      "registrar": "Etapa concluída, parcial ou não iniciada."
+    },
+    {
+      "codigo": "diario_obra",
+      "verificar": "A contratada preencheu e assinou o diário de obra no mês.",
+      "onde": "No diário de obra, no local do serviço.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Dias sem anotação no diário."
+    },
+    {
+      "codigo": "medicao",
+      "verificar": "A medição do mês confere com o que foi feito no local.",
+      "onde": "Compare a planilha de medição com o local e com o diário.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Itens da medição que não batem e a diferença."
+    },
+    {
+      "codigo": "responsavel_tecnico",
+      "verificar": "O responsável técnico indicado pela contratada acompanhou o serviço no mês.",
+      "onde": "No local do serviço e no registro de visitas.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Datas de visita do responsável técnico. Se não houve visita, escreva 'nenhuma'."
+    },
+    {
+      "codigo": "seguranca_canteiro",
+      "verificar": "Os trabalhadores usam capacete, e a área de execução tem sinalização e isolamento.",
+      "onde": "No canteiro ou no local de execução, durante o trabalho.",
+      "fotografar": "Fotografe a área sem sinalização ou isolamento, sem pessoas. Não fotografe rostos.",
+      "registrar": "Riscos vistos e o que foi pedido à contratada."
+    },
+    {
+      "codigo": "materiais_no_local",
+      "verificar": "Os materiais e equipamentos previstos para a etapa estão no local.",
+      "onde": "No depósito da obra ou na área de execução.",
+      "fotografar": "Fotografe o material faltando, sem pessoas.",
+      "registrar": "O que falta e para qual etapa."
+    },
+    {
+      "codigo": "pendencias_anteriores",
+      "verificar": "As pendências do mês anterior foram resolvidas.",
+      "onde": "Na lista de pendências do checklist anterior e nas ocorrências abertas.",
+      "fotografar": "Não é preciso fotografar.",
+      "registrar": "Quais pendências continuam abertas e o que a contratada disse sobre elas."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_m.html" import csrf_ %}
+{% block titulo %}{{ a.titulo }}{% endblock %}
+{% block conteudo %}
+<div class="coluna">
+<p><a href="/contratos/{{ c.id }}">Contrato {{ c.numero }}/{{ c.ano }}</a> · {{ c.objeto }}</p>
+<h1>{{ a.titulo }}</h1>
+<p>{% if a.status == 'resolvido' %}Providência registrada{% else %}<span class="sit {{ 'vermelho' if a.severidade == 'critico' else 'amarelo' }}">{{ 'Crítico' if a.severidade == 'critico' else 'Atenção' }}</span> · {{ a.prazo|quando }}{% endif %}</p>
+{% if a.condicao_cessou_em %}<p class="mensagem">Em {{ a.condicao_cessou_em|br }} a condição que gerou este alerta deixou de existir. {% if a.status == 'aberto' %}Falta só registrar o que foi feito.{% endif %}</p>{% endif %}
+<h2>O que fazer</h2><p>{{ a.acao }}</p>
+<dl class="dados">
+<div><dt>Regra</dt><dd>{{ NOMES_REGRAS.get(a.regra, a.regra) }}</dd></div>
+<div><dt>Prazo</dt><dd>{{ a.prazo|br }}</dd></div>
+<div><dt>Responsável</dt><dd>{{ nomes.get(a.responsavel_id, 'Sem responsável') }}</dd></div>
+<div><dt>Escalonamento</dt><dd>{{ ESCALONAMENTO.get(a.escalonamento, a.escalonamento) }}</dd></div>
+<div><dt>Ciclo</dt><dd>{{ a.ciclo }}{% if a.ciclo > 1 %} (já foi reaberto){% endif %}</dd></div>
+<div><dt>Aberto em</dt><dd>{{ a.aberto_em|datahora }}</dd></div>
+</dl>
+<h2>Evidência</h2><p>{{ a.evidencia }}</p><p class="apoio">Fonte: {{ a.fonte }}</p>
+{% if a.status == 'resolvido' %}
+<h2>Providência</h2><p>{{ a.providencia }}</p><p class="apoio">{{ nomes.get(a.resolvido_por, '') }} em {{ a.resolvido_em|datahora }}</p>
+{% if a.reverificar_em and not a.condicao_cessou_em %}<p>Se a condição continuar, o alerta reabre na verificação de {{ a.reverificar_em|br }}.</p>{% endif %}
+{% elif 'alerta' in perms %}
+<h2>Registrar providência</h2>
+<form method="post" action="/alertas/{{ a.id }}">{{ csrf_(csrf) }}
+<div class="campo"><label for="providencia">O que foi feito</label><textarea id="providencia" name="providencia" rows="4" required minlength="10"></textarea><small>Diga o que você fez, com quem falou e o número do documento, se houver.</small></div>
+<button class="largo">Registrar providência</button></form>
+{% endif %}
+</div>
+{% endblock %}

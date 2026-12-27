@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Equipe{% endblock %}
+{% block conteudo %}
+<h1>Equipe de fiscalização</h1>
+<p class="texto">Esta visão serve para achar quem precisa de ajuda ou onde redistribuir carga. Não mede desempenho nem compara pessoas: a lista está em ordem alfabética.</p>
+{% if pessoas %}
+<table class="tabela"><thead><tr><th>Fiscal</th><th>Contratos</th><th class="num">Rotinas pendentes</th><th class="num">Ocorrências abertas</th><th class="num">Alertas vencidos</th></tr></thead><tbody>
+{% for p in pessoas %}<tr>
+<td data-r="Fiscal">{{ p.nome }}<br><span class="apoio">{{ PERFIS[p.perfil] }}</span></td>
+<td data-r="Contratos">{% for id, n in p.contratos.items() %}<a href="/contratos/{{ id }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% else %}Nenhum{% endfor %}</td>
+<td data-r="Rotinas pendentes" class="num">{{ p.rotinas }}</td>
+<td data-r="Ocorrências abertas" class="num">{{ p.ocorrencias }}</td>
+<td data-r="Alertas vencidos" class="num">{{ p.vencidos }}</td>
+</tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="vazio">Nenhum fiscal cadastrado.</p>{% endif %}
+{% endblock %}
