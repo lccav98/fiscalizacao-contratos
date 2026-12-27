@@ -24,7 +24,7 @@ Dados reais só depois da autorização da chefia e da avaliação de segurança
 1. No `.env`: `MODO_DEMONSTRACAO=0`, `COOKIE_SEGURO=1`, segredos próprios e, se houver, o SMTP do órgão.
 2. Publique a porta 8000 atrás de um proxy com HTTPS. O compose só a expõe em `127.0.0.1`.
 3. `docker compose exec web python -m app.criar_admin "Nome" email@orgao`; crie os demais usuários em Administração.
-4. Entre como Seção de Contratos e importe a planilha (modelo na própria tela). Informe o CNPJ do órgão: sem ele não há conferência no PNCP.
+4. Entre como Seção de Contratos e importe a planilha (modelo na própria tela). Informe o CNPJ do órgão e a UASG: sem o CNPJ não há conferência no PNCP e, sem a UASG, ela fica lenta.
 5. Faça backup diário: `docker compose exec banco pg_dump -U fiscal -Fc fiscal > copia.dump`.
 
 O servidor precisa alcançar `pncp.gov.br`.

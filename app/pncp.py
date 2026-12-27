@@ -2,6 +2,9 @@
 
 Só grava os campos pncp_*. Falha de consulta levanta ErroConsulta e não altera nada:
 falha de consulta nunca vira "não localizado".
+
+A API é lenta para órgãos grandes: em 27/12/2026, um ano do Comando do Exército passou de 55 s e um trimestre de uma
+única UASG levou 23 s. Por isso a busca é mês a mês, filtra pela UASG e aproveita o cache entre contratos.
 """
 import re
 import time
@@ -15,13 +18,12 @@ from .db import auditar
 
 URL = "https://pncp.gov.br/api/consulta/v1/contratos"
 TAMANHO_PAGINA = 500
-JANELA_DIAS = 365
 CACHE_SEGUNDOS = 3600
 TENTATIVAS = 3
 ESPERA_BASE = 2.0            # segundos; dobra a cada nova tentativa
 USER_AGENT = "fiscalizacao-contratos-piloto"
 _TRANSPORTE = None           # substituído nos testes (httpx.MockTransport)
-_cache: dict = {}            # (cnpj_orgao, ini, fim, pagina) -> (instante, corpo ou None para 204)
+_cache: dict = {}            # (cnpj_orgao, uasg, ini, fim, pagina) -> (instante, corpo ou None para 204)
 
 
 class ErroConsulta(RuntimeError):
@@ -39,11 +41,12 @@ def _numero_normalizado(s) -> str:
 
 
 def _janelas(inicio: date, fim: date):
-    atual = inicio
+    """Meses de calendário, iguais para todos os contratos, para o cache ser aproveitado."""
+    atual = inicio.replace(day=1)
     while atual <= fim:
-        ate = min(atual + timedelta(days=JANELA_DIAS - 1), fim)
-        yield atual, ate
-        atual = ate + timedelta(days=1)
+        proximo = (atual.replace(day=28) + timedelta(days=4)).replace(day=1)
+        yield atual, min(proximo - timedelta(days=1), fim)
+        atual = proximo
 
 
 def _validar(corpo):
@@ -53,14 +56,16 @@ def _validar(corpo):
     return corpo
 
 
-def _buscar(cliente, cnpj_orgao, ini, fim, pagina):
+def _buscar(cliente, cnpj_orgao, uasg, ini, fim, pagina):
     """Devolve o corpo validado da página, ou None quando o PNCP responde 204 (vazio)."""
-    chave = (cnpj_orgao, ini, fim, pagina)
+    chave = (cnpj_orgao, uasg, ini, fim, pagina)
     hit = _cache.get(chave)
     if hit and time.monotonic() - hit[0] < CACHE_SEGUNDOS:
         return hit[1]
     params = {"dataInicial": ini.strftime("%Y%m%d"), "dataFinal": fim.strftime("%Y%m%d"),
               "cnpjOrgao": cnpj_orgao, "pagina": pagina, "tamanhoPagina": TAMANHO_PAGINA}
+    if uasg:
+        params["codigoUnidadeAdministrativa"] = uasg
     motivo = "sem resposta"
     for tentativa in range(TENTATIVAS):
         try:
@@ -125,11 +130,11 @@ def conferir(con, contrato_id: int) -> str:
     hoje = config.hoje()
     orgao = _alfanum(c["orgao_cnpj"])
     achado = None
-    with httpx.Client(timeout=30.0, headers={"User-Agent": USER_AGENT}, transport=_TRANSPORTE) as cliente:
+    with httpx.Client(timeout=60.0, headers={"User-Agent": USER_AGENT}, transport=_TRANSPORTE) as cliente:
         for ini, fim in _janelas(min(c["data_assinatura"], hoje), hoje):
             pagina = 1
             while True:
-                corpo = _buscar(cliente, orgao, ini, fim, pagina)
+                corpo = _buscar(cliente, orgao, c["unidade_codigo"], ini, fim, pagina)
                 if corpo is None:
                     break
                 achado = next((i for i in corpo["data"] if _casa(i, c["contratada_cnpj"], c["numero"], c["ano"])), None)

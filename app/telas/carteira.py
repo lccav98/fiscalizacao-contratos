@@ -173,7 +173,7 @@ def equipe(request: Request, usuario=Depends(logado)):
 
 # ---------- cadastro ----------
 
-TEXTOS = ("numero", "objeto", "tipo", "contratada_nome", "contratada_cnpj", "orgao_cnpj", "processo_sei")
+TEXTOS = ("numero", "objeto", "tipo", "contratada_nome", "contratada_cnpj", "orgao_cnpj", "unidade_codigo", "processo_sei")
 VALORES = {"valor_global": "o valor global", "valor_mensal": "o valor mensal", "saldo_empenho": "o saldo de empenho",
            "imr_teto_pct": "o teto do IMR"}
 DATAS = {"data_assinatura": "a data de assinatura", "vigencia_inicio": "o início da vigência",

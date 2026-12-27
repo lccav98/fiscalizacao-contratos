@@ -51,6 +51,9 @@ create table if not exists contratos (
   check (vigencia_fim >= vigencia_inicio)
 );
 
+-- código da unidade compradora (UASG): restringe a consulta ao PNCP à unidade do contrato
+alter table contratos add column if not exists unidade_codigo text;
+
 create table if not exists designacoes (
   id serial primary key,
   contrato_id int not null references contratos,

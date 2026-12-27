@@ -116,6 +116,7 @@ def _linha(valores: dict) -> tuple[dict | None, list[str]]:
         "contratada_nome": (valores.get("contratada") or "").strip(),
         "contratada_cnpj": (valores.get("cnpj_contratada") or "").strip(),
         "orgao_cnpj": (valores.get("cnpj_orgao") or "").strip() or None,
+        "unidade_codigo": (valores.get("uasg") or "").strip() or None,
         "processo_sei": (valores.get("processo_sei") or "").strip() or None,
         "valor_global": campo("valor_global", _valor),
         "valor_mensal": campo("valor_mensal", _valor),

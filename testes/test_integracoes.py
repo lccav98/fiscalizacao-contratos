@@ -123,10 +123,11 @@ def test_pncp_localizado(banco, monkeypatch):
 
 def test_pncp_nao_localizado_percorre_janelas_e_paginas(banco, monkeypatch):
     chamadas = []
-    primeira = (HOJE - timedelta(days=500)).strftime("%Y%m%d")
+    primeira = (HOJE - timedelta(days=500)).replace(day=1).strftime("%Y%m%d")
 
     def handler(req):
         p = req.url.params
+        assert p["codigoUnidadeAdministrativa"] == "160482"
         chamadas.append((int(p["pagina"]), p["dataInicial"]))
         if p["dataInicial"] == primeira:
             return _resposta([_item(seed.cnpj_com_dv("880000000077"), "42/2026", HOJE.year)], total=3)
@@ -135,9 +136,13 @@ def test_pncp_nao_localizado_percorre_janelas_e_paginas(banco, monkeypatch):
     monkeypatch.setattr(pncp, "_TRANSPORTE", httpx.MockTransport(handler))
     with db.transacao() as con:
         cid = _contrato_pncp(con, "42", data_assinatura=HOJE - timedelta(days=500))
+        con.execute("update contratos set unidade_codigo='160482' where id=%s", (cid,))
         assert pncp.conferir(con, cid) == "nao_localizado"
-    segunda = (HOJE - timedelta(days=135)).strftime("%Y%m%d")
-    assert chamadas == [(1, primeira), (2, primeira), (3, primeira), (1, segunda)]
+    assert chamadas[:3] == [(1, primeira), (2, primeira), (3, primeira)]
+    meses = [ini for _, ini in chamadas[2:]]        # um pedido por mês, sem lacuna, até o mês atual
+    assert meses == sorted(set(meses)) and meses[-1] == HOJE.replace(day=1).strftime("%Y%m%d")
+    inicio = HOJE - timedelta(days=500)
+    assert len(meses) == (HOJE.year - inicio.year) * 12 + HOJE.month - inicio.month + 1
     c = _situacao(cid)
     assert c["pncp_situacao"] == "nao_localizado"
     assert c["pncp_controle"] is None and c["pncp_valor_global"] is None and c["pncp_vigencia_fim"] is None

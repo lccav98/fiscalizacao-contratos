@@ -1,3 +1,3 @@
-﻿numero;ano;objeto;tipo;contratada;cnpj_contratada;cnpj_orgao;processo_sei;valor_global;valor_mensal;data_assinatura;vigencia_inicio;vigencia_fim;contratacao_direta;essencial;garantia_exigida;saldo_empenho;saldo_data
-001;2026;Apoio operacional fictício de exemplo;mao_de_obra;Empresa Fictícia Exemplo Um Ltda;88000000002186;99000000000159;SEI-FICTICIO-0001;1.440.000,00;120.000,00;01/02/2026;01/02/2026;31/12/2027;não;sim;sim;R$ 180.000,00;31/01/2026
-002;2026;Fornecimento fictício de exemplo;fornecimento;Empresa Fictícia Exemplo Dois Ltda;88000000002267;99000000000159;SEI-FICTICIO-0002;960000.00;;2026-02-01;2026-02-01;2027-06-30;nao;nao;x;;
+﻿numero;ano;objeto;tipo;contratada;cnpj_contratada;cnpj_orgao;uasg;processo_sei;valor_global;valor_mensal;data_assinatura;vigencia_inicio;vigencia_fim;contratacao_direta;essencial;garantia_exigida;saldo_empenho;saldo_data
+001;2026;Apoio operacional fictício de exemplo;mao_de_obra;Empresa Fictícia Exemplo Um Ltda;88000000002186;99000000000159;999001;SEI-FICTICIO-0001;1.440.000,00;120.000,00;01/02/2026;01/02/2026;31/12/2027;não;sim;sim;R$ 180.000,00;31/01/2026
+002;2026;Fornecimento fictício de exemplo;fornecimento;Empresa Fictícia Exemplo Dois Ltda;88000000002267;99000000000159;999001;SEI-FICTICIO-0002;960000.00;;2026-02-01;2026-02-01;2027-06-30;nao;nao;x;;

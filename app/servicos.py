@@ -14,7 +14,7 @@ from .db import auditar
 from .regras import calcular_imr
 from .seguranca import PERFIS, exigir, hash_senha
 
-CAMPOS_CONTRATO = ("numero", "ano", "objeto", "tipo", "contratada_nome", "contratada_cnpj", "orgao_cnpj",
+CAMPOS_CONTRATO = ("numero", "ano", "objeto", "tipo", "contratada_nome", "contratada_cnpj", "orgao_cnpj", "unidade_codigo",
                    "processo_sei", "valor_global", "valor_mensal", "data_assinatura", "vigencia_inicio",
                    "vigencia_fim", "contratacao_direta", "essencial", "nova_contratacao_andamento",
                    "garantia_exigida", "saldo_empenho", "saldo_data", "imr_teto_pct")
@@ -25,7 +25,7 @@ ROTULOS_ATO = {**OBRIGATORIOS, "saldo_empenho": "saldo de empenho", "saldo_data"
                "valor_mensal": "valor mensal", "nova_contratacao_andamento": "nova contratação em andamento",
                "essencial": "serviço essencial", "garantia_exigida": "garantia exigida",
                "data_assinatura": "data de assinatura", "contratacao_direta": "contratação direta",
-               "processo_sei": "processo SEI", "orgao_cnpj": "CNPJ do órgão", "imr_teto_pct": "teto do IMR"}
+               "processo_sei": "processo SEI", "orgao_cnpj": "CNPJ do órgão", "unidade_codigo": "UASG", "imr_teto_pct": "teto do IMR"}
 MIMES = {"image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG", "image/webp": b"RIFF", "application/pdf": b"%PDF"}
 MAX_ANEXO = 10 * 1024 * 1024
 
@@ -76,6 +76,8 @@ def validar_contrato(d: dict) -> dict:
         if not cnpj_valido(d["orgao_cnpj"]):
             raise ValueError("CNPJ do órgão inválido.")
         d["orgao_cnpj"] = so_cnpj(d["orgao_cnpj"])
+    if d.get("unidade_codigo") and not re.fullmatch(r"\d{1,10}", d["unidade_codigo"]):
+        raise ValueError("A UASG tem só números.")
     if d["vigencia_fim"] < d["vigencia_inicio"]:
         raise ValueError("O fim da vigência é anterior ao início.")
     if d["tipo"] not in ("mao_de_obra", "continuado", "fornecimento", "escopo"):

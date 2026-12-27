@@ -19,6 +19,7 @@
 {{ campo('contratada_nome', 'Contratada', v.contratada_nome, obrigatorio=true) }}
 {{ campo('contratada_cnpj', 'CNPJ da contratada', v.contratada_cnpj, obrigatorio=true) }}
 {{ campo('orgao_cnpj', 'CNPJ do órgão', v.orgao_cnpj, ajuda='Usado na conferência do PNCP.') }}
+{{ campo('unidade_codigo', 'UASG', v.unidade_codigo, ajuda='Código da unidade compradora. Sem ele, a conferência no PNCP fica lenta.') }}
 </div>
 </fieldset>
 <fieldset><legend>Datas e valores</legend>
