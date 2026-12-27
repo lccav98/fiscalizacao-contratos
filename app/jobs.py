@@ -72,6 +72,8 @@ def relatorios_mensais():
 
 def relatorio_semanal(forcar=False):
     hoje = config.hoje()
+    if not _ativos():
+        return "sem contratos ativos; nada a relatar"
     with transacao() as con:
         alvo = hoje - timedelta(days=(hoje.weekday() - config.parametros(con)["relatorio_dia_semana"]) % 7)
         ref = hoje if forcar else alvo
