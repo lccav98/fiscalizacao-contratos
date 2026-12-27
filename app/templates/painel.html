@@ -8,7 +8,7 @@
   {% if 'importar' in globais %} · <a href="/contratos/novo">Cadastrar contrato</a>{% endif %}</p>
 </div>
 {% if pncp_ult and not pncp_ult.ok %}<p class="mensagem erro">A última conferência no PNCP, em {{ pncp_ult.inicio|datahora }}, falhou. Os dados do PNCP podem estar desatualizados.</p>{% endif %}
-<p class="apoio">{% if pncp_boa %}Última conferência completa no PNCP: {{ pncp_boa.fim|datahora }}.{% else %}Ainda não houve conferência completa no PNCP.{% endif %}</p>
+<p class="apoio">{% if demo %}Conferência no PNCP simulada nesta demonstração.{% elif pncp_boa %}Última conferência completa no PNCP: {{ pncp_boa.fim|datahora }}.{% else %}Ainda não houve conferência completa no PNCP.{% endif %}</p>
 
 <nav class="filtros" aria-label="Filtrar por situação">
   <a href="/painel?q={{ q|urlencode }}{% if encerrados %}&amp;encerrados=1{% endif %}"{% if not s %} aria-current="true"{% endif %}><strong>{{ total }}</strong> Todos</a>

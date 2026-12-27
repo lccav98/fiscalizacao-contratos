@@ -191,7 +191,7 @@ def _semear_contrato(con, ctx, s, i):
         saldo_data=s.get("saldo_data"), imr_teto_pct=s.get("imr_teto")))
 
     inicio = d(-365)
-    portaria = f"Portaria fictícia {i:03d}/{hoje.year}"
+    portaria = f"{i:03d}/{hoje.year} (fictícia)"
     servicos.designar(con, secao, cid, ctx["gestor"]["id"], "gestor", portaria, inicio)
     if s.get("decisao"):
         # Decidida antes de gravar o fim final da vigência: assim a regra nunca vê o contrato sem decisão.

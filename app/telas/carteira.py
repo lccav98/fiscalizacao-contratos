@@ -53,6 +53,11 @@ def hoje(request: Request, usuario=Depends(logado)):
             limite = x["prazo_correcao"] or (x["ultima_movimentacao"].astimezone(config.FUSO).date()
                                              + timedelta(days=p["ocorrencia_parada_dias"]))
             itens.append({"prazo": limite, "peso": 0 if x["gravidade"] == "grave" else 1, "tipo": "ocorrencia", "x": x})
+        # Rotina e ocorrência já aparecem na lista; concluí-las encerra o alerta. Não mostrar em dobro.
+        cobertos = {(i["x"]["contrato_id"], f"rotina:{i['x']['competencia']}") for i in itens if i["tipo"] == "rotina"}
+        cobertos |= {(i["x"]["contrato_id"], f"ocorrencia:{i['x']['id']}") for i in itens if i["tipo"] == "ocorrencia"}
+        itens = [i for i in itens if i["tipo"] != "alerta" or i["x"]["condicao_cessou_em"]
+                 or (i["x"]["contrato_id"], i["x"]["chave"]) not in cobertos]
         itens.sort(key=lambda i: (i["prazo"], i["peso"]))
         proxima = None
         if not itens and contratos:
@@ -388,13 +393,16 @@ def conferir_pncp(cid: int, request: Request, usuario=Depends(logado)):
         if not ver(con, usuario, cid) & {"cadastro", "alerta"}:
             raise Negado("Seu perfil não permite conferir o PNCP neste contrato.")
         contrato_basico(con, cid)
+    if config.MODO_DEMONSTRACAO:
+        aviso(request, "Na demonstração os contratos são fictícios; a consulta ao PNCP fica desligada.", True)
+        return ir(f"/contratos/{cid}")
     try:
         from .. import pncp
         with db.transacao() as con:
             r = pncp.conferir(con, cid)
             motor.recalcular(con, cid)
             db.auditar(con, usuario["id"], "pncp_conferido", "contrato", cid, cid, depois={"resultado": r})
-        aviso(request, f"Conferência no PNCP: {r}")
+        aviso(request, "Contrato localizado no PNCP." if r == "localizado" else "Contrato não localizado no PNCP.")
     except ValueError as e:
         aviso(request, str(e), True)
     except Exception:

@@ -10,6 +10,7 @@ from . import checklists, config, documentos, motor, pncp, servicos
 from .db import preparar, transacao
 
 log = logging.getLogger("jobs")
+logging.getLogger("fontTools").setLevel(logging.WARNING)
 HORA = 5
 
 
@@ -26,16 +27,21 @@ def abrir_rotinas():
 
 
 def conferir_pncp():
-    ids, falhas = _ativos(), []
+    if config.MODO_DEMONSTRACAO:        # contratos fictícios não devem ser consultados no PNCP real
+        return "demonstração: conferência simulada"
+    ids, falhas, incompletos = _ativos(), [], 0
     for cid in ids:
         try:
             with transacao() as con:
                 pncp.conferir(con, cid)
+        except ValueError:      # falta CNPJ do órgão ou data de assinatura: segue como "não conferido" e gera alerta
+            incompletos += 1
         except Exception as e:  # um contrato com erro não impede os demais; a falha fica registrada
             falhas.append(f"{cid}: {type(e).__name__}")
     if falhas:
         raise RuntimeError(f"{len(falhas)} de {len(ids)} contratos sem conferência ({falhas[0]})")
-    return f"{len(ids)} contratos conferidos"
+    return f"{len(ids) - incompletos} contratos conferidos" + (
+        f"; {incompletos} sem CNPJ do órgão ou data de assinatura" if incompletos else "")
 
 
 def recalcular():
@@ -69,10 +75,11 @@ def relatorio_semanal(forcar=False):
     with transacao() as con:
         alvo = hoje - timedelta(days=(hoje.weekday() - config.parametros(con)["relatorio_dia_semana"]) % 7)
         ref = hoje if forcar else alvo
-        if con.execute("select 1 from relatorios where tipo='semanal' and referencia=%s", (ref,)).fetchone():
+        if not forcar and con.execute("select 1 from relatorios where tipo='semanal' and referencia=%s", (ref,)).fetchone():
             return "já gerado"
         pdf = documentos.relatorio_semanal_pdf(con, hoje)
-        con.execute("insert into relatorios (tipo,referencia,pdf) values ('semanal',%s,%s)", (ref, pdf))
+        con.execute("insert into relatorios (tipo,referencia,pdf) values ('semanal',%s,%s)"
+                    " on conflict (tipo,referencia) do update set pdf=excluded.pdf,criado_em=now()", (ref, pdf))
     if config.SMTP["host"]:
         with transacao() as con:
             para = [r["email"] for r in con.execute("select email from usuarios where ativo and perfil in ('chefia','gestor','secao_contratos')")]

@@ -5,7 +5,7 @@ reproduzido e conferido.
 """
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 SECAO, GESTOR = "secao_contratos", "gestor"
 TECNICO, ADMINISTRATIVO = "fiscal_tecnico", "fiscal_administrativo"
@@ -158,7 +158,7 @@ def saldo(c, hoje, p):
     critico = a < p["saldo_critico_meses"]
     data = f" em {br(c['saldo_data'])}" if c["saldo_data"] else ""
     yield Achado("saldo", "saldo", 3 if critico else 2, "critico" if critico else "atencao",
-                 f"Saldo cobre {numero(a.quantize(Decimal('0.1'), ROUND_HALF_UP))} mês(es)",
+                 f"Saldo cobre {numero(a.quantize(Decimal('0.1'), ROUND_DOWN))} {'mês' if a < 2 else 'meses'}",
                  f"Saldo de {reais(c['saldo_empenho'])}{data} dividido por {reais(c['valor_mensal'])} ao mês. Limites: "
                  f"atenção abaixo de {p['saldo_atencao_meses']} meses, crítico abaixo de {p['saldo_critico_meses']}.",
                  "Saldo registrado e valor mensal do contrato", "Solicitar reforço de empenho.", (GESTOR,))

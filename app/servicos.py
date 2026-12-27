@@ -21,6 +21,11 @@ CAMPOS_CONTRATO = ("numero", "ano", "objeto", "tipo", "contratada_nome", "contra
 OBRIGATORIOS = {"numero": "número", "ano": "ano", "objeto": "objeto", "tipo": "tipo",
                 "contratada_nome": "contratada", "contratada_cnpj": "CNPJ", "valor_global": "valor global",
                 "vigencia_inicio": "início da vigência", "vigencia_fim": "fim da vigência"}
+ROTULOS_ATO = {**OBRIGATORIOS, "saldo_empenho": "saldo de empenho", "saldo_data": "data do saldo",
+               "valor_mensal": "valor mensal", "nova_contratacao_andamento": "nova contratação em andamento",
+               "essencial": "serviço essencial", "garantia_exigida": "garantia exigida",
+               "data_assinatura": "data de assinatura", "contratacao_direta": "contratação direta",
+               "processo_sei": "processo SEI", "orgao_cnpj": "CNPJ do órgão", "imr_teto_pct": "teto do IMR"}
 MIMES = {"image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG", "image/webp": b"RIFF", "application/pdf": b"%PDF"}
 MAX_ANEXO = 10 * 1024 * 1024
 
@@ -83,6 +88,7 @@ def validar_contrato(d: dict) -> dict:
 
 def salvar_contrato(con, usuario, dados: dict, contrato_id=None) -> int:
     """Cria (sem contrato_id) ou altera. Na alteração, só os campos enviados mudam."""
+    mud = {}
     if contrato_id is None:
         exigir(con, usuario, "importar")
         d = validar_contrato(dados)
@@ -107,7 +113,7 @@ def salvar_contrato(con, usuario, dados: dict, contrato_id=None) -> int:
                 sql.SQL(",").join(sql.SQL("{}=%s").format(sql.Identifier(k)) for k in mud)), [*mud.values(), contrato_id])
             auditar(con, usuario["id"], "contrato_alterado", "contrato", contrato_id, contrato_id,
                     antes={k: antigo[k] for k in mud}, depois=mud)
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Cadastro atualizado: {', '.join(ROTULOS_ATO.get(k, k) for k in mud if not k.startswith('decisao')) or 'sem mudança'}."))
     return contrato_id
 
 
@@ -135,7 +141,7 @@ def designar(con, usuario, contrato_id, usuario_id, papel, portaria, inicio, fim
                     " values (%s,%s,%s,%s,%s,%s) returning id",
                     (contrato_id, usuario_id, papel, d["portaria"], inicio, fim)).fetchone()["id"]
     auditar(con, usuario["id"], "designacao", "designacao", i, contrato_id, depois=d)
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Designação de {alvo['nome']} registrada."))
 
 
 def encerrar_designacao(con, usuario, designacao_id, fim):
@@ -145,7 +151,7 @@ def encerrar_designacao(con, usuario, designacao_id, fim):
         raise ValueError("O fim da designação é anterior ao início.")
     con.execute("update designacoes set fim=%s where id=%s", (fim, designacao_id))
     auditar(con, usuario["id"], "designacao_encerrada", "designacao", designacao_id, d["contrato_id"], antes=d, depois={"fim": fim})
-    motor.recalcular(con, d["contrato_id"])
+    motor.recalcular(con, d["contrato_id"], ato=(usuario["id"], "Designação encerrada."))
 
 
 def salvar_garantia(con, usuario, contrato_id, tipo, valor, validade, referencia=None):
@@ -154,7 +160,7 @@ def salvar_garantia(con, usuario, contrato_id, tipo, valor, validade, referencia
     i = con.execute("insert into garantias (contrato_id,tipo,valor,validade,referencia) values (%s,%s,%s,%s,%s) returning id",
                     (contrato_id, *d.values())).fetchone()["id"]
     auditar(con, usuario["id"], "garantia_registrada", "garantia", i, contrato_id, depois=d)
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Garantia registrada: {d['tipo']}, validade {validade:%d/%m/%Y}."))
 
 
 def salvar_certidao(con, usuario, contrato_id, tipo, validade=None, referencia=None):
@@ -168,7 +174,7 @@ def salvar_certidao(con, usuario, contrato_id, tipo, validade=None, referencia=N
                     (contrato_id, tipo, validade, referencia)).fetchone()["id"]
     auditar(con, usuario["id"], "certidao_registrada", "certidao", i, contrato_id, antes=antes,
             depois={"tipo": tipo, "validade": validade, "referencia": referencia})
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Certidão {tipo} atualizada."))
 
 
 def registrar_aditivo(con, usuario, contrato_id, tipo, numero, data, descricao, nova_vigencia_fim=None,
@@ -196,7 +202,7 @@ def decidir_vigencia(con, usuario, contrato_id, decisao, justificativa):
                 (decisao, j, config.hoje(), contrato_id))
     auditar(con, usuario["id"], "decisao_vigencia", "contrato", contrato_id, contrato_id,
             depois={"decisao": decisao, "justificativa": j})
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Decisão de {decisao} registrada: {j}"))
 
 
 def encerrar_contrato(con, usuario, contrato_id, motivo):
@@ -206,7 +212,7 @@ def encerrar_contrato(con, usuario, contrato_id, motivo):
         raise ValueError("Há ocorrências abertas. Resolva-as antes de encerrar o contrato.")
     con.execute("update contratos set status='encerrado' where id=%s", (contrato_id,))
     auditar(con, usuario["id"], "contrato_encerrado", "contrato", contrato_id, contrato_id, depois={"motivo": m})
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Contrato encerrado: {m}"))
 
 
 def adicionar_documento(con, usuario, contrato_id, tipo, titulo, referencia):
@@ -269,7 +275,7 @@ def registrar_ocorrencia(con, usuario, contrato_id, tipo, local, descricao, grav
         hashes.append({"nome": nome, "sha256": h})
     auditar(con, usuario["id"], "ocorrencia_registrada", "ocorrencia", i, contrato_id,
             depois={"protocolo": protocolo, **d, "preposto_ciente": bool(preposto_ciente), "anexos": hashes})
-    motor.recalcular(con, contrato_id)
+    motor.recalcular(con, contrato_id, ato=(usuario["id"], f"Ocorrência {protocolo} registrada."))
     return i
 
 
@@ -289,7 +295,7 @@ def tratar_ocorrencia(con, usuario, ocorrencia_id, texto, novo_status, preposto_
         con.execute("update ocorrencias set preposto_nome=%s,preposto_ciente_em=now() where id=%s", (preposto_nome.strip(), ocorrencia_id))
     auditar(con, usuario["id"], "ocorrencia_tratada", "ocorrencia", ocorrencia_id, o["contrato_id"],
             antes={"status": o["status"]}, depois={"status": novo_status, "texto": t, "preposto_ciente": preposto_nome})
-    motor.recalcular(con, o["contrato_id"])
+    motor.recalcular(con, o["contrato_id"], ato=(usuario["id"], f"Ocorrência {o['protocolo']}: {t}"))
 
 
 # ---------- rotina mensal e IMR ----------
@@ -323,7 +329,7 @@ def concluir_checklist(con, usuario, checklist_id):
         raise ValueError(f"Faltam {falta} itens para concluir." if falta > 1 else "Falta 1 item para concluir.")
     con.execute("update checklists set concluido_em=now(),concluido_por=%s where id=%s", (usuario["id"], checklist_id))
     auditar(con, usuario["id"], "checklist_concluido", "checklist", checklist_id, k["contrato_id"], depois={"competencia": k["competencia"]})
-    motor.recalcular(con, k["contrato_id"])
+    motor.recalcular(con, k["contrato_id"], ato=(usuario["id"], "Checklist do mês concluído."))
 
 
 def lancar_fato(con, usuario, contrato_id, indicador_id, competencia: date, quantidade, descricao, ocorrencia_id=None):

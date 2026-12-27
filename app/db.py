@@ -1,4 +1,5 @@
 """Conexão com o PostgreSQL e trilha de auditoria encadeada por hash."""
+import atexit
 import hashlib
 import json
 from contextlib import contextmanager
@@ -19,6 +20,7 @@ def pool() -> ConnectionPool:
     global _pool
     if _pool is None:
         _pool = ConnectionPool(config.BANCO, min_size=1, max_size=10, kwargs={"row_factory": dict_row}, open=True)
+        atexit.register(_pool.close)
     return _pool
 
 

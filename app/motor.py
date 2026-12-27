@@ -58,8 +58,13 @@ def _avisar(con, alerta, ids, motivo):
                     (uid, alerta["id"], assunto, corpo))
 
 
-def recalcular(con, contrato_id: int, hoje=None):
-    """Avalia as regras de um contrato e atualiza seus alertas."""
+def recalcular(con, contrato_id: int, hoje=None, ato: tuple[int, str] | None = None):
+    """Avalia as regras de um contrato e atualiza seus alertas.
+
+    ato = (usuario_id, descrição): quando um ato registrado por alguém faz a condição cessar, o próprio
+    registro vale como providência e o alerta é encerrado em nome de quem agiu. Sem ato (passagem do tempo,
+    dado do PNCP), o alerta fica aberto à espera do registro do que foi feito.
+    """
     hoje, p = hoje or config.hoje(), config.parametros(con)
     c = carregar(con, contrato_id, travar=True)
     achados = {a.chave: a for a in avaliar(c, hoje, p)}
@@ -100,13 +105,22 @@ def recalcular(con, contrato_id: int, hoje=None):
         else:
             con.execute("update alertas set regra=%s,nivel=%s,severidade=%s,titulo=%s,evidencia=%s,fonte=%s,acao=%s,"
                         "responsavel_id=%s,condicao_cessou_em=null where id=%s", (*dados, velho["id"]))
-            for uid in ids:
-                con.execute("insert into alerta_destinatarios values (%s,%s) on conflict do nothing", (velho["id"], uid))
+            ja = {r["usuario_id"] for r in con.execute(
+                "select usuario_id from alerta_destinatarios where alerta_id=%s", (velho["id"],))}
+            novos = [uid for uid in ids if uid not in ja]      # ex.: gestor recém-designado
+            if novos:
+                _avisar(con, {**velho, "titulo": a.titulo, "evidencia": a.evidencia, "acao": a.acao}, novos, "Alerta sob sua responsabilidade")
 
     for chave, velho in atuais.items():
         if chave not in achados and velho["condicao_cessou_em"] is None:
             con.execute("update alertas set condicao_cessou_em=%s where id=%s", (hoje, velho["id"]))
-            if velho["status"] == "aberto":
+            if velho["status"] == "aberto" and ato:
+                con.execute("update alertas set status='resolvido',resolvido_em=now(),resolvido_por=%s,providencia=%s"
+                            " where id=%s", (*ato, velho["id"]))
+                auditar(con, ato[0], "alerta_resolvido", "alerta", velho["id"], contrato_id,
+                        antes={"titulo": velho["titulo"], "evidencia": velho["evidencia"]},
+                        depois={"providencia": ato[1], "origem": "ato que fez a condição cessar"})
+            elif velho["status"] == "aberto":
                 auditar(con, None, "condicao_cessou", "alerta", velho["id"], contrato_id,
                         depois={"titulo": velho["titulo"]})
 

@@ -1,0 +1,35 @@
+services:
+  banco:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fiscal
+      POSTGRES_PASSWORD: ${SENHA_BANCO:?defina SENHA_BANCO no .env}
+      POSTGRES_DB: fiscal
+    volumes: [dados:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fiscal"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+  web: &app
+    build: .
+    environment: &amb
+      DATABASE_URL: postgresql://fiscal:${SENHA_BANCO}@banco/fiscal
+      SEGREDO_SESSAO: ${SEGREDO_SESSAO:?defina SEGREDO_SESSAO no .env}
+      COOKIE_SEGURO: ${COOKIE_SEGURO:-1}
+      MODO_DEMONSTRACAO: ${MODO_DEMONSTRACAO:-0}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORTA: ${SMTP_PORTA:-587}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_SENHA: ${SMTP_SENHA:-}
+      SMTP_REMETENTE: ${SMTP_REMETENTE:-}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      banco: {condition: service_healthy}
+    restart: unless-stopped
+  rotinas:
+    <<: *app
+    ports: []
+    command: python -m app.jobs
+volumes:
+  dados:
