@@ -6,7 +6,7 @@ import time
 from datetime import timedelta
 from email.message import EmailMessage
 
-from . import checklists, compras, config, documentos, motor, pncp, servicos
+from . import checklists, compras, config, documentos, emails, motor, pncp, servicos
 from .db import preparar, transacao
 
 log = logging.getLogger("jobs")
@@ -52,6 +52,24 @@ def conferir_pncp():
     return _conferir(pncp)
 
 
+def ler_emails():
+    """Avisos da SECAAE. Chegam durante o dia, por isso este job roda a cada hora."""
+    if config.MODO_DEMONSTRACAO:
+        return "demonstração: leitura simulada"
+    if not emails.configurado():
+        return "e-mail da SECAAE não configurado"
+    n, afetados = emails.coletar(transacao)
+    with transacao() as con:
+        afetados |= emails.religar(con)
+        ultimo = con.execute("select max(enviado_em) as em from emails_secaae where sinais>0").fetchone()["em"]
+    for cid in sorted(afetados):
+        with transacao() as con:
+            motor.recalcular(con, cid)
+    if ultimo is None or (config.agora() - ultimo).days > emails.SILENCIO_MAX:
+        raise RuntimeError("nenhum aviso da SECAAE nos últimos dias; confira o remetente e a caixa de correio")
+    return f"{n} avisos novos; {len(afetados)} contratos afetados"
+
+
 def recalcular():
     ids = _ativos()
     for cid in ids:
@@ -85,7 +103,7 @@ def relatorio_semanal(forcar=False):
     with transacao() as con:
         alvo = hoje - timedelta(days=(hoje.weekday() - config.parametros(con)["relatorio_dia_semana"]) % 7)
         ref = hoje if forcar else alvo
-        if not forcar and con.execute("select 1 from relatorios where tipo='semanal' and referencia=%s", (ref,)).fetchone():
+        if not forcar and nome not in TODA_HORA and con.execute("select 1 from relatorios where tipo='semanal' and referencia=%s", (ref,)).fetchone():
             return "já gerado"
         pdf = documentos.relatorio_semanal_pdf(con, hoje)
         con.execute("insert into relatorios (tipo,referencia,pdf) values ('semanal',%s,%s)"
@@ -135,8 +153,9 @@ def enviar_avisos():
 
 
 JOBS = (("abrir_rotinas", abrir_rotinas), ("conferir_compras", conferir_compras),
-        ("conferir_pncp", conferir_pncp), ("recalcular", recalcular),
+        ("conferir_pncp", conferir_pncp), ("ler_emails", ler_emails), ("recalcular", recalcular),
         ("relatorios_mensais", relatorios_mensais), ("relatorio_semanal", relatorio_semanal), ("enviar_avisos", enviar_avisos))
+TODA_HORA = {"ler_emails"}
 
 
 def rodar(forcar=False):

@@ -19,5 +19,7 @@ Identificadores e textos em português do Brasil. Banco: `app/schema.sql`. Leia 
 - `checklists.abrir(con, contrato_id, competencia: date) -> int` cria (idempotente) o checklist do mês pelo tipo do contrato.
 - `pncp.conferir(con, contrato_id) -> str` consulta a API pública, atualiza só os campos `pncp_*`.
 - `compras.conferir(con, contrato_id) -> str` consulta o Compras.gov.br Dados Abertos, atualiza só `compras_*` e `orgao_codigo`.
+- `emails.interpretar(assunto, corpo) -> Boletim` (pura); `emails.processar(con, mensagem_id, assunto, corpo, enviado_em) -> set[contrato_id]`;
+  `emails.religar(con)`; `emails.coletar(transacao)` lê por IMAP. Grava só `emails_secaae` e `sinais_secaae`.
 - `importacao.analisar(con, conteudo: bytes) -> dict(novos, alterados, iguais, erros)`; `importacao.aplicar(con, usuario, conteudo) -> dict(criados, conferidos, erros)`.
 - `jobs.rodar(forcar=False)`.

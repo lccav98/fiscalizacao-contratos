@@ -26,6 +26,7 @@ PARAMETROS = {
     "prazo_atencao_dias": "Prazo para responder alerta de atenção (dias)",
     "escalona_chefia_dias": "Subir à chefia após o prazo (dias)",
     "reverificacao_dias": "Reabrir se a condição persistir após a providência (dias)",
+    "secaae_validade_dias": "Aviso da SECAAE que não se repete deixa de valer após (dias)",
     "relatorio_dia_semana": "Dia do relatório semanal (0 = segunda, 6 = domingo)",
 }
 

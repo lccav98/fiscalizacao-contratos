@@ -9,7 +9,8 @@
 </div>
 {% if pncp_ult and not pncp_ult.ok %}<p class="mensagem erro">A última conferência no PNCP, em {{ pncp_ult.inicio|datahora }}, falhou. Os dados do PNCP podem estar desatualizados.</p>{% endif %}
 {% if "conferir_compras" in falhas %}<p class="mensagem erro">A última conferência no Compras.gov.br falhou. Os dados dessa fonte podem estar desatualizados.</p>{% endif %}
-<p class="apoio">{% if demo %}Conferência no PNCP e no Compras.gov.br simulada nesta demonstração.{% elif pncp_boa %}Última conferência completa no PNCP: {{ pncp_boa.fim|datahora }}.{% else %}Ainda não houve conferência completa no PNCP.{% endif %}</p>
+{% if "ler_emails" in falhas %}<p class="mensagem erro">A última leitura dos avisos da SECAAE falhou. <a href="/secaae">Ver o motivo</a></p>{% endif %}
+<p class="apoio">{% if demo %}Conferência no PNCP e no Compras.gov.br simulada nesta demonstração.{% elif pncp_boa %}Última conferência completa no PNCP: {{ pncp_boa.fim|datahora }}.{% else %}Ainda não houve conferência completa no PNCP.{% endif %} <a href="/secaae">Avisos da SECAAE{% if secaae %}: {{ secaae }} sem contrato no cadastro{% endif %}</a></p>
 
 <nav class="filtros" aria-label="Filtrar por situação">
   <a href="/painel?q={{ q|urlencode }}{% if encerrados %}&amp;encerrados=1{% endif %}"{% if not s %} aria-current="true"{% endif %}><strong>{{ total }}</strong> Todos</a>

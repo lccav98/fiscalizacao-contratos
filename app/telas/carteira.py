@@ -73,6 +73,23 @@ def hoje(request: Request, usuario=Depends(logado)):
                   pode_registrar=pode_registrar, mes=mes)
 
 
+def _corte_secaae(con):
+    return config.hoje() - timedelta(days=config.parametros(con)["secaae_validade_dias"])
+
+
+@rotas.get("/secaae")
+def secaae(request: Request, usuario=Depends(logado)):
+    if usuario["perfil"] in FISCAIS:
+        raise Negado("Os avisos da SECAAE de cada contrato estão na ficha do contrato.")
+    with db.transacao() as con:
+        lidos = con.execute("select * from emails_secaae order by enviado_em desc limit 30").fetchall()
+        soltos = con.execute("select * from sinais_secaae where ativo and contrato_id is null and visto_em>=%s"
+                             " order by ano desc nulls last,numero,id", (_corte_secaae(con),)).fetchall()
+        ultima = con.execute("select inicio,ok,detalhe from execucoes where job='ler_emails' and ok is not null"
+                             " order by inicio desc limit 1").fetchone()
+    return render(request, "secaae.html", usuario, lidos=lidos, soltos=soltos, ultima=ultima)
+
+
 @rotas.get("/painel")
 def painel(request: Request, q: str = "", s: str = "", encerrados: str = "", usuario=Depends(logado)):
     if usuario["perfil"] in FISCAIS:
@@ -103,8 +120,11 @@ def painel(request: Request, q: str = "", s: str = "", encerrados: str = "", usu
         ultimo = con.execute("select id,referencia from relatorios where tipo='semanal'"
                              " order by referencia desc limit 1").fetchone()
         falhas = [r["job"] for r in con.execute(
-            "select distinct on (job) job,ok from execucoes where job in ('conferir_compras','conferir_pncp')"
+            "select distinct on (job) job,ok from execucoes where job in ('conferir_compras','conferir_pncp','ler_emails')"
             " and ok is not null order by job,inicio desc") if not r["ok"]]
+        secaae = con.execute("select count(distinct (numero,ano,empresa,case when numero is null then ref end)) as n"
+                             " from sinais_secaae where ativo and contrato_id is null and visto_em>=%s",
+                             (_corte_secaae(con),)).fetchone()["n"]
         pncp_boa = con.execute("select fim from execucoes where job='conferir_pncp' and ok order by inicio desc limit 1").fetchone()
         pncp_ult = con.execute("select inicio,ok,detalhe from execucoes where job='conferir_pncp' and ok is not null"
                                " order by inicio desc limit 1").fetchone()
@@ -141,7 +161,7 @@ def painel(request: Request, q: str = "", s: str = "", encerrados: str = "", usu
     return render(request, "painel.html", usuario, contratos=lista, total=len(contratos), contagem=contagem, q=q, s=s,
                   encerrados=encerrados, vencimentos=vencimentos,
                   grupos=sorted(grupos.values(), key=lambda g: g["nome"]), ultimo=ultimo,
-                  pncp_boa=pncp_boa, pncp_ult=pncp_ult, falhas=falhas)
+                  pncp_boa=pncp_boa, pncp_ult=pncp_ult, falhas=falhas, secaae=secaae)
 
 
 @rotas.get("/equipe")

@@ -28,6 +28,9 @@ def carregar(con, contrato_id: int, travar=False) -> dict:
         "select k.id,k.competencia,k.concluido_em,count(i.id) as total,count(i.resposta) as respondidos"
         " from checklists k left join checklist_itens i on i.checklist_id=k.id"
         " where k.contrato_id=%s group by k.id", (contrato_id,)).fetchall()
+    c["sinais"] = con.execute("select * from sinais_secaae where contrato_id=%s and ativo and visto_em>=%s"
+                              " order by visto_em desc,id", (contrato_id, config.hoje() - timedelta(
+                                  days=config.parametros(con)["secaae_validade_dias"]))).fetchall()
     return c
 
 

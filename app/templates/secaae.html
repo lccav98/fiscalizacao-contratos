@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Avisos da SECAAE{% endblock %}
+{% block conteudo %}
+<h1>Avisos da SECAAE</h1>
+{% if demo %}<p class="apoio">Leitura simulada nesta demonstração.</p>
+{% elif not ultima %}<p class="apoio">A caixa de correio ainda não foi lida.</p>
+{% elif ultima.ok %}<p class="apoio">Última leitura em {{ ultima.inicio|datahora }}: {{ ultima.detalhe }}.</p>
+{% else %}<p class="mensagem erro">A leitura de {{ ultima.inicio|datahora }} falhou: {{ ultima.detalhe }}</p>{% endif %}
+
+<h2>Sem contrato no cadastro</h2>
+{% if soltos %}<p>Estes avisos não geram alerta. Cadastre o contrato ou corrija o número, a empresa ou o CNPJ; a ligação é refeita na leitura seguinte.</p>
+<table class="tabela"><thead><tr><th>Contrato</th><th>Empresa</th><th>Aviso</th><th>Por que não casou</th><th>Informado em</th></tr></thead><tbody>
+{% for x in soltos %}<tr><td data-r="Contrato">{% if x.numero %}{{ x.numero }}/{{ x.ano }}{% else %}—{% endif %}</td><td data-r="Empresa">{{ x.empresa or '—' }}</td><td data-r="Aviso">{{ x.texto }}</td><td data-r="Por que não casou">{{ x.motivo }}</td><td data-r="Informado em">{{ x.visto_em|br }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="vazio">Todos os avisos em vigor foram ligados a um contrato.</p>{% endif %}
+
+<h2>E-mails lidos</h2>
+{% if lidos %}<table class="tabela"><thead><tr><th>Enviado em</th><th>Assunto</th><th class="num">Avisos</th><th>Leitura</th></tr></thead><tbody>
+{% for e in lidos %}<tr><td data-r="Enviado em">{{ e.enviado_em|datahora }}</td><td data-r="Assunto">{{ e.assunto }}</td><td data-r="Avisos" class="num">{{ e.sinais }}</td><td data-r="Leitura">{% if e.problema %}<span class="vencido">Conferir no e-mail:</span> {{ e.problema }}{% else %}Completa{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="vazio">Nenhum e-mail lido ainda.</p>{% endif %}
+{% endblock %}

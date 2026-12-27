@@ -23,6 +23,11 @@ services:
       SMTP_USUARIO: ${SMTP_USUARIO:-}
       SMTP_SENHA: ${SMTP_SENHA:-}
       SMTP_REMETENTE: ${SMTP_REMETENTE:-}
+      SECAAE_IMAP_HOST: ${SECAAE_IMAP_HOST:-imap.gmail.com}
+      SECAAE_IMAP_USUARIO: ${SECAAE_IMAP_USUARIO:-}
+      SECAAE_IMAP_SENHA: ${SECAAE_IMAP_SENHA:-}
+      SECAAE_IMAP_PASTA: ${SECAAE_IMAP_PASTA:-}
+      SECAAE_REMETENTE: ${SECAAE_REMETENTE:-}
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       banco: {condition: service_healthy}

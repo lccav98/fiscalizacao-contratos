@@ -41,6 +41,12 @@
 </tbody></table>{% else %}<p>Nenhum alerta neste contrato.</p>{% endif %}
 </section>
 
+{% if c.sinais %}<section id="secaae"><h2>Avisos da SECAAE</h2>
+<table class="tabela"><thead><tr><th>Aviso</th><th>Gravidade</th><th>Informado em</th></tr></thead><tbody>
+{% for x in c.sinais %}<tr><td data-r="Aviso">{{ x.texto }}</td><td data-r="Gravidade">{{ {'alto': 'Alta', 'medio': 'Média', 'baixo': 'Baixa'}[x.gravidade] }}</td><td data-r="Informado em">{{ x.visto_em|br }}</td></tr>{% endfor %}
+</tbody></table>
+</section>{% endif %}
+
 <section id="responsaveis"><h2>Responsáveis e portarias</h2>
 {% if designacoes %}<table class="tabela"><thead><tr><th>Nome</th><th>Papel</th><th>Portaria</th><th>Período</th>{% if 'designar' in perms %}<th>Encerrar</th>{% endif %}</tr></thead><tbody>
 {% for d in designacoes %}<tr><td data-r="Nome">{{ d.nome }}</td><td data-r="Papel">{{ PAPEIS[d.papel] }}</td><td data-r="Portaria">{{ d.portaria }}</td><td data-r="Período">{{ d.inicio|br }} {% if d.fim %}a {{ d.fim|br }}{% else %}em diante{% endif %}</td>

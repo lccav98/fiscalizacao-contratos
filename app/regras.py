@@ -14,7 +14,7 @@ CENTAVO = Decimal("0.01")
 NOMES_REGRAS = {
     "vigencia": "Vigência", "continuidade": "Continuidade", "garantia": "Garantia", "saldo": "Saldo de empenho",
     "certidao": "Certidões", "pncp": "PNCP", "ocorrencia_parada": "Ocorrência parada",
-    "rotina": "Rotina mensal", "divergencia": "Divergência",
+    "rotina": "Rotina mensal", "divergencia": "Divergência", "secaae": "Aviso da SECAAE",
 }
 
 
@@ -255,7 +255,64 @@ def divergencia(c, hoje, p):
                          "O sistema não corrige sozinho.", (GESTOR,))
 
 
-REGRAS = (vigencia, continuidade, garantia, saldo, certidoes, pncp, ocorrencias_paradas, rotina, divergencia)
+# tipo do sinal: (título, o que fazer, papéis)
+AVISOS_SECAAE = {
+    "vigencia": ("SECAAE informa outro fim de vigência", "Conferir no instrumento assinado qual data está certa e "
+                 "corrigir a fonte errada. O sistema não corrige sozinho.", (GESTOR,)),
+    "limite_prorrogacao": ("Limite de prorrogação próximo ou atingido", "Conferir a vigência acumulada e iniciar a nova "
+                           "contratação se não couber prorrogar.", (GESTOR,)),
+    "garantia": ("SECAAE aponta problema na garantia", "Conferir a apólice e atualizar o registro da garantia.",
+                 (ADMINISTRATIVO,)),
+    "pncp": ("SECAAE não localizou o contrato no PNCP", "Conferir a publicação e registrar a data de assinatura e o "
+             "número de controle.", (SECAO,)),
+    "divergencia_fontes": ("Vigência diferente entre as fontes da SECAAE", "Conferir no instrumento assinado e corrigir "
+                           "a fonte errada.", (SECAO,)),
+    "gestor": ("Gestor diferente entre as fontes", "Conferir a portaria e corrigir a fonte errada.", (SECAO,)),
+    "cnpj": ("CNPJ diferente entre as fontes", "Conferir no instrumento assinado e corrigir a fonte errada.", (SECAO,)),
+    "razao_social": ("Razão social diferente entre as fontes", "Verificar se houve alteração contratual da empresa e se "
+                     "é preciso apostilar.", (SECAO,)),
+    "saldo": ("SECAAE aponta saldo de empenho insuficiente", "Consultar o saldo no SIAFI, atualizar o registro e pedir "
+              "reforço se for o caso.", (GESTOR,)),
+    "sem_fatura": ("Sem fatura registrada", "Verificar se há execução sem faturamento ou fatura não lançada.", (GESTOR,)),
+    "glosas": ("Glosas ou multas registradas", "Avaliar a reincidência e registrar a providência.", (GESTOR, TECNICO)),
+    "pagamentos": ("Pagamentos abaixo do previsto", "Verificar o motivo e avaliar se o valor contratado ainda é "
+                   "necessário.", (GESTOR,)),
+    "sancao": ("Contratada com sanção registrada", "Conferir a sanção na fonte oficial e avaliar os efeitos antes de "
+               "prorrogar ou aditar.", (SECAO, GESTOR)),
+    "alteracao": ("Alteração pendente na planilha", "Fazer a alteração na planilha ou recusar o pedido.", (SECAO,)),
+    "empenho": ("Empenho em risco", "Conferir no SIAFI e decidir entre liquidar, reforçar ou anular.", (GESTOR,)),
+    "outro": ("Aviso da SECAAE", "Conferir o aviso e registrar a providência.", (GESTOR,)),
+}
+
+
+def secaae(c, hoje, p):
+    """Só o que as demais regras não cobrem. Sinal baixo aparece na ficha, sem alerta."""
+    vistos = set()
+    for s in c["sinais"]:       # do mais recente ao mais antigo
+        tipo, item = s["tipo"], (s["tipo"], s["ref"])
+        if item in vistos:
+            continue
+        vistos.add(item)
+        if s["gravidade"] == "baixo" or (
+                tipo == "vigencia" and s["data"] in (None, c["vigencia_fim"])
+                or tipo == "garantia" and any(garantia(c, hoje, p))
+                or tipo == "saldo" and any(saldo(c, hoje, p))
+                or tipo == "pncp" and (c["pncp_situacao"] == "localizado" or any(pncp(c, hoje, p)))):
+            continue
+        titulo, acao, papeis = AVISOS_SECAAE[tipo]
+        critico = s["gravidade"] == "alto" and tipo not in ("vigencia", "divergencia_fontes", "gestor", "razao_social")
+        texto = s["texto"]
+        if tipo == "vigencia":
+            texto = f"Fim da vigência: cadastro {br(c['vigencia_fim'])}, SECAAE {br(s['data'])}."
+        elif tipo == "empenho":
+            titulo = f"Empenho {s['ref']} em risco"
+        data = s["data"] if tipo in ("vigencia", "garantia", "alteracao") else None
+        yield Achado("secaae", ":".join(["secaae", tipo, s["ref"]] + ([str(data)] if data else [])),
+                     2 if critico else 1, "critico" if critico else "atencao", titulo, texto,
+                     f"E-mail da SECAAE de {br(s['visto_em'])}", acao, papeis)
+
+
+REGRAS = (vigencia, continuidade, garantia, saldo, certidoes, pncp, ocorrencias_paradas, rotina, divergencia, secaae)
 
 
 def avaliar(contrato: dict, hoje: date, p: dict) -> list[Achado]:

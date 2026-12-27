@@ -275,6 +275,36 @@ create table if not exists relatorios (
   unique (tipo, referencia)
 );
 
+create table if not exists emails_secaae (       -- o que já foi lido; o conteúdo da mensagem não é guardado
+  mensagem_id text primary key,
+  familia text,
+  assunto text not null,
+  enviado_em timestamptz not null,
+  lido_em timestamptz not null default now(),
+  sinais int not null default 0,
+  problema text
+);
+
+create table if not exists sinais_secaae (
+  id serial primary key,
+  chave text not null unique,
+  familia text not null,
+  contrato_id int references contratos,      -- nulo: não casou com o cadastro (ver motivo)
+  motivo text,
+  numero text,
+  ano int,
+  empresa text not null default '',
+  cnpj text not null default '',
+  tipo text not null,
+  ref text not null default '',
+  gravidade text not null check (gravidade in ('alto','medio','baixo')),
+  texto text not null,
+  data date,
+  visto_em date not null,
+  ativo boolean not null default true
+);
+create index if not exists sinais_secaae_contrato on sinais_secaae (contrato_id) where ativo;
+
 create table if not exists parametros (chave text primary key, valor text not null);
 
 create table if not exists execucoes (

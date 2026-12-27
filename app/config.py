@@ -9,6 +9,9 @@ COOKIE_SEGURO = os.environ.get("COOKIE_SEGURO", "1") == "1"
 MODO_DEMONSTRACAO = os.environ.get("MODO_DEMONSTRACAO", "0") == "1"
 FUSO = ZoneInfo(os.environ.get("FUSO", "America/Boa_Vista"))
 SMTP = {k: os.environ.get(f"SMTP_{k.upper()}", "") for k in ("host", "porta", "usuario", "senha", "remetente")}
+SECAAE = {"host": os.environ.get("SECAAE_IMAP_HOST") or "imap.gmail.com", "pasta": os.environ.get("SECAAE_IMAP_PASTA", ""),
+          "usuario": os.environ.get("SECAAE_IMAP_USUARIO", ""), "senha": os.environ.get("SECAAE_IMAP_SENHA", ""),
+          "remetente": os.environ.get("SECAAE_REMETENTE", "").strip()}
 
 # Prazos e limiares do motor de regras (seção 5.2 da especificação).
 PADROES = {
@@ -23,6 +26,7 @@ PADROES = {
     "prazo_atencao_dias": 10,
     "escalona_chefia_dias": 5,     # depois do prazo, até subir à chefia
     "reverificacao_dias": 15,      # condição persiste após a providência: reabre
+    "secaae_validade_dias": 30,    # aviso da SECAAE que não se repete deixa de valer
     "relatorio_dia_semana": 0,     # 0 = segunda-feira
 }
 

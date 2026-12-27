@@ -31,7 +31,7 @@ def base(**k):
              saldo_empenho=D(10000), saldo_data=H, certidoes=[], data_assinatura=None, contratacao_direta=False,
              pncp_situacao="nao_verificado", compras_situacao="nao_verificado", compras_valor_global=None, compras_vigencia_fim=None,
              pncp_valor_global=None, pncp_vigencia_fim=None, valor_global=D(12000),
-             planilha_importada_em=None, planilha_valor_global=None, planilha_vigencia_fim=None, ocorrencias=[], checklists=[])
+             planilha_importada_em=None, planilha_valor_global=None, planilha_vigencia_fim=None, ocorrencias=[], checklists=[], sinais=[])
     return {**d, **k}
 
 

@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from psycopg.types.json import Jsonb
 
-from . import checklists, config, db, motor, seguranca, servicos
+from . import checklists, config, db, emails, motor, seguranca, servicos
 from .db import auditar
 
 SENHA_DEMO = "demonstracao2026"
@@ -259,6 +259,21 @@ def _semear_contrato(con, ctx, s, i):
     return cid
 
 
+def _avisos_secaae(hoje: date) -> list[tuple[str, str]]:
+    """Dois avisos fictícios no formato dos e-mails da SECAAE."""
+    a, dia = hoje.year, f"{hoje:%d/%m/%Y}"
+    return [
+        ("[SECAAE Continuidade] 2 contrato(s) em risco — 1 grave(s)",
+         f"Contratos que podem ter a continuidade comprometida ({dia}):\n\n"
+         f"Contrato 5/{a} — EMPRESA FICTÍCIA ECHO MANUTENÇÃO LTDA\n"
+         "  🔴 🚫 Sanção: Sanção no CEIS: impedimento de licitar (órgão fictício, processo 0000/0000).\n\n"
+         f"Contrato 77/{a} — EMPRESA FICTÍCIA ZULU LTDA\n"
+         "  🟠 📉 Saldo de empenho: Sem saldo de empenho (pode estar encerrado).\n\nDetalhes na aba Continuidade.\n"),
+        ("[SECAAE Contratos] 1 alteração(ões) pendente(s) na planilha",
+         f"Ainda não atendidas:\n\n• Contrato 7/{a}: marcar como ENCERRADO — Pessoa Fictícia, {dia}\n"),
+    ]
+
+
 def semear() -> str:
     """Gera a carteira de demonstração. Recusa rodar fora do modo de demonstração ou em banco com contratos."""
     if not config.MODO_DEMONSTRACAO:
@@ -281,6 +296,8 @@ def semear() -> str:
         ids = []
         for i, s in enumerate(_contratos(hoje), 1):
             ids.append(_semear_contrato(con, ctx, s, i))
+        for i, (assunto, corpo) in enumerate(_avisos_secaae(hoje)):
+            emails.processar(con, f"<demonstracao-{i}@exemplo.invalid>", assunto, corpo, ctx["agora"] - timedelta(hours=2 - i))
         for cid in ids:
             motor.recalcular(con, cid)
         motor.cobrar(con)
