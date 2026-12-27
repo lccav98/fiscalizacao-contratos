@@ -24,16 +24,16 @@ Dados reais só depois da autorização da chefia e da avaliação de segurança
 1. No `.env`: `MODO_DEMONSTRACAO=0`, `COOKIE_SEGURO=1`, segredos próprios e, se houver, o SMTP do órgão.
 2. Publique a porta 8000 atrás de um proxy com HTTPS. O compose só a expõe em `127.0.0.1`.
 3. `docker compose exec web python -m app.criar_admin "Nome" email@orgao`; crie os demais usuários em Administração.
-4. Entre como Seção de Contratos e importe a planilha (modelo na própria tela). Informe o CNPJ do órgão e a UASG: sem o CNPJ não há conferência no PNCP e, sem a UASG, ela fica lenta.
+4. Entre como Seção de Contratos e importe a planilha (modelo na própria tela). Informe o CNPJ do órgão e a UASG: sem o CNPJ não há conferência no PNCP; sem a UASG, não há no Compras.gov.br e a do PNCP fica lenta.
 5. Faça backup diário: `docker compose exec banco pg_dump -U fiscal -Fc fiscal > copia.dump`.
 
-O servidor precisa alcançar `pncp.gov.br`.
+O servidor precisa alcançar `pncp.gov.br` e `dadosabertos.compras.gov.br`.
 
 ## O que roda sozinho
 
-O serviço `rotinas` executa todo dia, a partir das 5h de Boa Vista: abre os checklists do mês, confere o PNCP, recalcula as
+O serviço `rotinas` executa todo dia, a partir das 5h de Boa Vista: abre os checklists do mês, confere o Compras.gov.br e o PNCP, recalcula as
 regras, cobra e escala, redige o relatório mensal, gera o relatório semanal e envia os avisos. Job que falha é tentado de
-novo a cada hora e a falha do PNCP aparece no painel. Falha de consulta nunca vira "não localizado".
+novo a cada hora e a falha de uma dessas fontes aparece no painel. Falha de consulta nunca vira "não localizado".
 
 ## Como os alertas se comportam
 
@@ -46,7 +46,9 @@ novo a cada hora e a falha do PNCP aparece no painel. Falha de consulta nunca vi
 
 ## Limites conhecidos
 
-- Conferência automática no PNCP; a consulta ao Compras.gov.br Dados Abertos e a leitura dos e-mails da SECAAE não foram feitas.
+- A leitura dos e-mails da SECAAE não foi feita.
+- O Compras.gov.br fornece valor, vigência e números de empenho. Os valores de empenho dessa API não alimentam o saldo: em
+  27/12/2026 vários vinham com "a liquidar" negativo. O saldo continua vindo da planilha ou do lançamento manual.
 - Minutas por modelo fixo, sem IA. É o que garante que nenhum fato ou fundamento seja inventado.
 - A trilha impede alteração e exclusão e encadeia registros por hash. Quem administra o servidor de banco ainda poderia
   reescrever a cadeia inteira; para afastar isso, guarde periodicamente o último hash fora do sistema.
@@ -57,6 +59,6 @@ novo a cada hora e a falha do PNCP aparece no painel. Falha de consulta nunca vi
 
 ```
 pip install -r requirements.txt
-createdb fiscal_teste; createdb fiscal_docs; createdb fiscal_integra    # dono: fiscal / senha: fiscal
-for t in nucleo documentos integracoes; do python -m pytest testes/test_$t.py -q; done
+createdb fiscal_teste; createdb fiscal_docs; createdb fiscal_integra; createdb fiscal_compras    # dono: fiscal / senha: fiscal
+for t in nucleo documentos integracoes compras; do python -m pytest testes/test_$t.py -q; done
 ```

@@ -29,7 +29,8 @@ def base(**k):
     d = dict(status="ativo", vigencia_fim=H + timedelta(days=400), decisao_vigencia=None, essencial=False,
              nova_contratacao_andamento=False, garantias=[], garantia_exigida=False, valor_mensal=D(1000),
              saldo_empenho=D(10000), saldo_data=H, certidoes=[], data_assinatura=None, contratacao_direta=False,
-             pncp_situacao="nao_verificado", pncp_valor_global=None, pncp_vigencia_fim=None, valor_global=D(12000),
+             pncp_situacao="nao_verificado", compras_situacao="nao_verificado", compras_valor_global=None, compras_vigencia_fim=None,
+             pncp_valor_global=None, pncp_vigencia_fim=None, valor_global=D(12000),
              planilha_importada_em=None, planilha_valor_global=None, planilha_vigencia_fim=None, ocorrencias=[], checklists=[])
     return {**d, **k}
 
@@ -97,6 +98,13 @@ def test_rotina_so_apos_o_dia_limite():
 def test_divergencia():
     assert "divergencia" in achados(pncp_situacao="localizado", pncp_valor_global=D("12000.01"))
     assert "divergencia" not in achados(pncp_situacao="localizado", pncp_valor_global=D("12000"), pncp_vigencia_fim=None)
+
+
+def test_divergencia_compras_e_independente_da_do_pncp():
+    ds = [a for a in regras.avaliar(base(pncp_situacao="localizado", pncp_valor_global=D(1), compras_situacao="localizado",
+          compras_valor_global=D(12000), compras_vigencia_fim=H), H, config.PADROES) if a.regra == "divergencia"]
+    assert [a.titulo for a in ds] == ["Cadastro diverge: PNCP", "Cadastro diverge: Compras.gov.br"]
+    assert "vigência" in ds[1].evidencia and "valor" not in ds[1].evidencia
 
 
 def test_imr_memoria_e_tetos():

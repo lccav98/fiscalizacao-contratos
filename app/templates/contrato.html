@@ -8,7 +8,7 @@
   <p>{{ c.objeto }}<br><span class="apoio">{{ c.contratada_nome }} · CNPJ {{ c.contratada_cnpj }}</span></p>
   <div class="botoes">
     <a class="botao secundario" href="{{ base }}/pacote.zip">Exportar pacote</a>
-    {% if 'cadastro' in perms or 'alerta' in perms %}<form method="post" action="{{ base }}/pncp">{{ csrf_(csrf) }}<button class="secundario">Conferir PNCP agora</button></form>{% endif %}
+    {% if 'cadastro' in perms or 'alerta' in perms %}<form method="post" action="{{ base }}/conferir">{{ csrf_(csrf) }}<button class="secundario">Conferir fontes oficiais</button></form>{% endif %}
     {% if 'cadastro' in perms %}<a class="botao secundario" href="{{ base }}/editar">Editar cadastro</a>{% endif %}
     {% if 'ocorrencia' in perms and c.status == 'ativo' %}<a class="botao" href="/ocorrencias/nova?contrato={{ c.id }}">Registrar ocorrência</a>{% endif %}
   </div>
@@ -28,6 +28,8 @@
 <div><dt>Processo SEI</dt><dd>{{ c.processo_sei or '—' }}</dd></div>
 <div><dt>Assinatura</dt><dd>{{ c.data_assinatura|br }}</dd></div>
 <div><dt>PNCP</dt><dd>{{ PNCP[c.pncp_situacao] }}{% if c.pncp_controle %}<br>{{ c.pncp_controle }}{% endif %}{% if c.pncp_verificado_em %}<br><span class="apoio">conferido em {{ c.pncp_verificado_em|datahora }}</span>{% endif %}</dd></div>
+<div><dt>Compras.gov.br</dt><dd>{{ PNCP[c.compras_situacao] }}{% if c.compras_verificado_em %}<br><span class="apoio">conferido em {{ c.compras_verificado_em|datahora }}</span>{% endif %}</dd></div>
+{% if c.compras_empenhos %}<div><dt>Empenhos no Compras.gov.br</dt><dd>{% for e in c.compras_empenhos %}{{ e.numero }}{% if not loop.last %}, {% endif %}{% endfor %}<br><span class="apoio">confira os saldos no SIAFI</span></dd></div>{% endif %}
 </dl>
 </section>
 

@@ -102,6 +102,9 @@ def painel(request: Request, q: str = "", s: str = "", encerrados: str = "", usu
             " where resolvido_em is not null group by 1")}
         ultimo = con.execute("select id,referencia from relatorios where tipo='semanal'"
                              " order by referencia desc limit 1").fetchone()
+        falhas = [r["job"] for r in con.execute(
+            "select distinct on (job) job,ok from execucoes where job in ('conferir_compras','conferir_pncp')"
+            " and ok is not null order by job,inicio desc") if not r["ok"]]
         pncp_boa = con.execute("select fim from execucoes where job='conferir_pncp' and ok order by inicio desc limit 1").fetchone()
         pncp_ult = con.execute("select inicio,ok,detalhe from execucoes where job='conferir_pncp' and ok is not null"
                                " order by inicio desc limit 1").fetchone()
@@ -138,7 +141,7 @@ def painel(request: Request, q: str = "", s: str = "", encerrados: str = "", usu
     return render(request, "painel.html", usuario, contratos=lista, total=len(contratos), contagem=contagem, q=q, s=s,
                   encerrados=encerrados, vencimentos=vencimentos,
                   grupos=sorted(grupos.values(), key=lambda g: g["nome"]), ultimo=ultimo,
-                  pncp_boa=pncp_boa, pncp_ult=pncp_ult)
+                  pncp_boa=pncp_boa, pncp_ult=pncp_ult, falhas=falhas)
 
 
 @rotas.get("/equipe")
@@ -387,27 +390,30 @@ def abrir_rotina(cid: int, request: Request, usuario=Depends(logado)):
     return _acao(request, usuario, cid, "rotina", gravar, None)
 
 
-@rotas.post("/contratos/{cid}/pncp")
-def conferir_pncp(cid: int, request: Request, usuario=Depends(logado)):
+@rotas.post("/contratos/{cid}/conferir")
+def conferir_fontes(cid: int, request: Request, usuario=Depends(logado)):
+    """Consulta o Compras.gov.br e o PNCP. A falha de uma fonte não impede a outra."""
     with db.transacao() as con:
         if not ver(con, usuario, cid) & {"cadastro", "alerta"}:
-            raise Negado("Seu perfil não permite conferir o PNCP neste contrato.")
+            raise Negado("Seu perfil não permite conferir as fontes oficiais neste contrato.")
         contrato_basico(con, cid)
     if config.MODO_DEMONSTRACAO:
-        aviso(request, "Na demonstração os contratos são fictícios; a consulta ao PNCP fica desligada.", True)
+        aviso(request, "Na demonstração os contratos são fictícios; a consulta às fontes oficiais fica desligada.", True)
         return ir(f"/contratos/{cid}")
-    try:
-        from .. import pncp
-        with db.transacao() as con:
-            r = pncp.conferir(con, cid)
-            motor.recalcular(con, cid)
-            db.auditar(con, usuario["id"], "pncp_conferido", "contrato", cid, cid, depois={"resultado": r})
-        aviso(request, "Contrato localizado no PNCP." if r == "localizado" else "Contrato não localizado no PNCP.")
-    except ValueError as e:
-        aviso(request, str(e), True)
-    except Exception:
-        log.exception("falha na conferência do PNCP")
-        aviso(request, "Não foi possível consultar o PNCP agora. Tente mais tarde; nada foi alterado.", True)
+    from .. import compras, pncp
+    for nome, fonte in (("Compras.gov.br", compras), ("PNCP", pncp)):
+        try:
+            with db.transacao() as con:
+                r = fonte.conferir(con, cid)
+                motor.recalcular(con, cid)
+                db.auditar(con, usuario["id"], "conferencia_pedida", "contrato", cid, cid,
+                           depois={"fonte": nome, "resultado": r})
+            aviso(request, f"{nome}: contrato {'localizado' if r == 'localizado' else 'não localizado'}.")
+        except ValueError as e:
+            aviso(request, str(e), True)
+        except Exception:
+            log.exception("falha na conferência: %s", nome)
+            aviso(request, f"Não foi possível consultar o {nome} agora. Tente mais tarde; nada foi alterado.", True)
     return ir(f"/contratos/{cid}")
 
 

@@ -238,6 +238,8 @@ def divergencia(c, hoje, p):
     pares = []
     if c["pncp_situacao"] == "localizado":
         pares.append(("pncp", "PNCP", c["pncp_valor_global"], c["pncp_vigencia_fim"]))
+    if c["compras_situacao"] == "localizado":
+        pares.append(("compras", "Compras.gov.br", c["compras_valor_global"], c["compras_vigencia_fim"]))
     if c["planilha_importada_em"]:
         pares.append(("planilha", "planilha", c["planilha_valor_global"], c["planilha_vigencia_fim"]))
     for cod, nome, valor, fim in pares:

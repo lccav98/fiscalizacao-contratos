@@ -708,6 +708,11 @@ def relatorio_semanal_pdf(con, hoje) -> bytes:
         pdf.texto(f"Atenção: a última conferência do PNCP ({br(job['dia'])}) {estado}. Os dados do PNCP podem estar "
                   f"desatualizados. {job['detalhe'] or ''}", 9, True, AMBAR)
 
+    job = con.execute("select * from execucoes where job='conferir_compras' order by inicio desc,id desc limit 1").fetchone()
+    if job and job["ok"] is False:
+        pdf.texto(f"Atenção: a última conferência do Compras.gov.br ({br(job['dia'])}) falhou. {job['detalhe'] or ''}",
+                  9, True, AMBAR)
+
     pdf.secao("Resumo da carteira por situação")
     pdf.tabela(("Situação", "Critério", "Contratos"),
                [((SITUACOES[s][0], SITUACOES[s][1]), crit, str(sum(v == s for v in sit.values())))

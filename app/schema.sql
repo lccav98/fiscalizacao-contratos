@@ -53,6 +53,15 @@ create table if not exists contratos (
 
 -- código da unidade compradora (UASG): restringe a consulta ao PNCP à unidade do contrato
 alter table contratos add column if not exists unidade_codigo text;
+alter table contratos
+  add column if not exists orgao_codigo text,
+  add column if not exists compras_situacao text not null default 'nao_verificado'
+    check (compras_situacao in ('nao_verificado','localizado','nao_localizado')),
+  add column if not exists compras_controle_pncp text,
+  add column if not exists compras_valor_global numeric(16,2),
+  add column if not exists compras_vigencia_fim date,
+  add column if not exists compras_empenhos jsonb not null default '[]',
+  add column if not exists compras_verificado_em timestamptz;
 
 create table if not exists designacoes (
   id serial primary key,

@@ -6,7 +6,7 @@ import time
 from datetime import timedelta
 from email.message import EmailMessage
 
-from . import checklists, config, documentos, motor, pncp, servicos
+from . import checklists, compras, config, documentos, motor, pncp, servicos
 from .db import preparar, transacao
 
 log = logging.getLogger("jobs")
@@ -26,22 +26,30 @@ def abrir_rotinas():
     return "checklists do mês abertos"
 
 
-def conferir_pncp():
-    if config.MODO_DEMONSTRACAO:        # contratos fictícios não devem ser consultados no PNCP real
+def _conferir(fonte):
+    if config.MODO_DEMONSTRACAO:        # contratos fictícios não devem ser consultados nas fontes reais
         return "demonstração: conferência simulada"
     ids, falhas, incompletos = _ativos(), [], 0
     for cid in ids:
         try:
             with transacao() as con:
-                pncp.conferir(con, cid)
-        except ValueError:      # falta CNPJ do órgão ou data de assinatura: segue como "não conferido" e gera alerta
+                fonte.conferir(con, cid)
+        except ValueError:      # falta dado no cadastro (UASG, CNPJ do órgão, assinatura): segue "não conferido"
             incompletos += 1
         except Exception as e:  # um contrato com erro não impede os demais; a falha fica registrada
             falhas.append(f"{cid}: {type(e).__name__}")
     if falhas:
         raise RuntimeError(f"{len(falhas)} de {len(ids)} contratos sem conferência ({falhas[0]})")
     return f"{len(ids) - incompletos} contratos conferidos" + (
-        f"; {incompletos} sem CNPJ do órgão ou data de assinatura" if incompletos else "")
+        f"; {incompletos} sem os dados necessários no cadastro" if incompletos else "")
+
+
+def conferir_compras():
+    return _conferir(compras)
+
+
+def conferir_pncp():
+    return _conferir(pncp)
 
 
 def recalcular():
@@ -126,7 +134,8 @@ def enviar_avisos():
     return f"{len(por)} destinatários"
 
 
-JOBS = (("abrir_rotinas", abrir_rotinas), ("conferir_pncp", conferir_pncp), ("recalcular", recalcular),
+JOBS = (("abrir_rotinas", abrir_rotinas), ("conferir_compras", conferir_compras),
+        ("conferir_pncp", conferir_pncp), ("recalcular", recalcular),
         ("relatorios_mensais", relatorios_mensais), ("relatorio_semanal", relatorio_semanal), ("enviar_avisos", enviar_avisos))
 
 

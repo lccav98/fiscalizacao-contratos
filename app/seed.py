@@ -8,6 +8,8 @@ import sys
 from datetime import date, timedelta
 from decimal import Decimal
 
+from psycopg.types.json import Jsonb
+
 from . import checklists, config, db, motor, seguranca, servicos
 from .db import auditar
 
@@ -212,6 +214,12 @@ def _semear_contrato(con, ctx, s, i):
          s.get("pncp_valor", s["valor_global"]) if localizado else None,
          fim_final if localizado else None,
          planilha, s["fim"] if planilha else None, ctx["agora"] if planilha else None, cid))
+
+    if localizado:
+        con.execute("update contratos set unidade_codigo='999001',compras_situacao='localizado',compras_valor_global=%s,"
+                    "compras_vigencia_fim=%s,compras_verificado_em=now(),compras_empenhos=%s where id=%s",
+                    (s["valor_global"], fim_final,
+                     Jsonb([{"numero": f"{hoje.year}NE{i:06d}", "emissao": str(s["assinatura"])}]), cid))
 
     if s.get("garantia"):
         tipo, valor, validade = s["garantia"]

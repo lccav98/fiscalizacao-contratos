@@ -17,6 +17,7 @@ from . import config
 from .db import auditar
 
 URL = "https://pncp.gov.br/api/consulta/v1/contratos"
+URL_DIRETA = "https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/contratos/{ano}/{seq}"
 TAMANHO_PAGINA = 500
 CACHE_SEGUNDOS = 3600
 TENTATIVAS = 3
@@ -56,6 +57,31 @@ def _validar(corpo):
     return corpo
 
 
+def pedir(cliente, url, params, fonte="PNCP", tentativas=TENTATIVAS):
+    """GET com novas tentativas em 429, 5xx e falha de rede. Devolve o JSON, ou None em 204 (vazio)."""
+    motivo = "sem resposta"
+    for tentativa in range(tentativas):
+        try:
+            r = cliente.get(url, params=params)
+        except httpx.TransportError as e:            # inclui timeout
+            motivo = f"sem resposta ({type(e).__name__})"
+        else:
+            if r.status_code == 204:
+                return None
+            if r.status_code == 200:
+                try:
+                    return r.json()
+                except ValueError:
+                    raise ErroConsulta(f"Resposta do {fonte} não é JSON válido.")
+            if r.status_code == 429 or r.status_code >= 500:
+                motivo = f"HTTP {r.status_code}" + (" (limite de consultas)" if r.status_code == 429 else "")
+            else:
+                raise ErroConsulta(f"{fonte} recusou a consulta: HTTP {r.status_code}.")
+        if tentativa < tentativas - 1:
+            time.sleep(ESPERA_BASE * 2 ** tentativa)
+    raise ErroConsulta(f"{fonte} indisponível após {tentativas} tentativa(s): {motivo}.")
+
+
 def _buscar(cliente, cnpj_orgao, uasg, ini, fim, pagina):
     """Devolve o corpo validado da página, ou None quando o PNCP responde 204 (vazio)."""
     chave = (cnpj_orgao, uasg, ini, fim, pagina)
@@ -66,30 +92,22 @@ def _buscar(cliente, cnpj_orgao, uasg, ini, fim, pagina):
               "cnpjOrgao": cnpj_orgao, "pagina": pagina, "tamanhoPagina": TAMANHO_PAGINA}
     if uasg:
         params["codigoUnidadeAdministrativa"] = uasg
-    motivo = "sem resposta"
-    for tentativa in range(TENTATIVAS):
-        try:
-            r = cliente.get(URL, params=params)
-        except httpx.TransportError as e:            # inclui timeout
-            motivo = f"sem resposta ({type(e).__name__})"
-        else:
-            if r.status_code == 204:
-                _cache[chave] = (time.monotonic(), None)
-                return None
-            if r.status_code == 200:
-                try:
-                    corpo = _validar(r.json())
-                except ValueError:
-                    raise ErroConsulta("Resposta do PNCP não é JSON válido.")
-                _cache[chave] = (time.monotonic(), corpo)
-                return corpo
-            if r.status_code == 429 or r.status_code >= 500:
-                motivo = f"HTTP {r.status_code}" + (" (limite de consultas)" if r.status_code == 429 else "")
-            else:
-                raise ErroConsulta(f"PNCP recusou a consulta: HTTP {r.status_code}.")
-        if tentativa < TENTATIVAS - 1:
-            time.sleep(ESPERA_BASE * 2 ** tentativa)
-    raise ErroConsulta(f"PNCP indisponível após {TENTATIVAS} tentativas: {motivo}.")
+    corpo = pedir(cliente, URL, params)
+    if corpo is not None:
+        _validar(corpo)
+    _cache[chave] = (time.monotonic(), corpo)
+    return corpo
+
+
+def _pelo_controle(cliente, controle):
+    """Busca direta pelo número de controle (ex.: 00394452000103-2-000071/2026). None se não der para confirmar."""
+    m = re.fullmatch(r"(\w{14})-2-(\d+)/(\d{4})", controle or "")
+    if not m:
+        return None
+    try:
+        return pedir(cliente, URL_DIRETA.format(cnpj=m[1], ano=m[3], seq=int(m[2])), {}, tentativas=1)
+    except ErroConsulta:
+        return None                                  # a busca por período decide
 
 
 def _casa(item, cnpj, numero, ano) -> bool:
@@ -131,7 +149,12 @@ def conferir(con, contrato_id: int) -> str:
     orgao = _alfanum(c["orgao_cnpj"])
     achado = None
     with httpx.Client(timeout=60.0, headers={"User-Agent": USER_AGENT}, transport=_TRANSPORTE) as cliente:
-        for ini, fim in _janelas(min(c["data_assinatura"], hoje), hoje):
+        for controle in dict.fromkeys((c["pncp_controle"], c["compras_controle_pncp"])):
+            item = _pelo_controle(cliente, controle)
+            if _casa(item, c["contratada_cnpj"], c["numero"], c["ano"]):
+                achado = item
+                break
+        for ini, fim in [] if achado else _janelas(min(c["data_assinatura"], hoje), hoje):
             pagina = 1
             while True:
                 corpo = _buscar(cliente, orgao, c["unidade_codigo"], ini, fim, pagina)
